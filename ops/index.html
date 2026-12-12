@@ -234,6 +234,13 @@ main{padding-bottom:96px}
 .pick input[type=time]{min-width:0;width:100%}
 .acts.sticky{position:sticky;bottom:-16px;background:#fff;padding:10px 0;margin-bottom:-16px;border-top:1px solid var(--line)}
 .btn:disabled{opacity:.45}
+.acclist{display:flex;flex-direction:column;gap:8px}
+.accrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.accrow.off{opacity:.55}
+.accrow .an{font-weight:800;font-size:16px}
+.accrow .ac{grid-column:1;display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.accrow .ac b{color:var(--fg);font-size:18px;margin-inline-start:4px}
+.accrow .btn{grid-column:2;grid-row:1/3}
 .menu{display:flex;flex-direction:column;gap:8px}
 .menu button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:right;font-size:16px;font-weight:700}
 @media (max-width:700px){
@@ -402,7 +409,7 @@ async function changePw(){
    <div class="acts"><button class="btn pri" id="cpgo">حفظ</button></div>`);
   $('#mbox .x').onclick=closeModal;
   $('#cpgo').onclick=async()=>{const a=$('#cp1').value;if(a.length<6||a!==$('#cp2').value){toast('الجديدة لازم 6 على الأقل ومتطابقة',1);return;}
-    try{const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$('#cp0').value));await updatePassword(u,a);closeModal();toast('اتغيرت ✓');}
+    try{const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$('#cp0').value));await updatePassword(u,a);if(isAdmin()){try{await setDoc(doc(db,'codes',u.uid),{username:ME.username,name:ME.name||ME.username,sid:null,code:a,updatedAt:serverTimestamp()});}catch(e){}}closeModal();toast('اتغيرت ✓');}
     catch(e){toast(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'?'كلمة السر الحالية غلط':'محصلش: '+e.code,1);}};
 }
 $('#logoutbtn').onclick=async()=>{stopAll();await signOut(auth);};
@@ -882,12 +889,44 @@ function renderMore(){
    ${isAdmin()?'<button data-m="users">👤 المستخدمين (الموردين وصاحب الشركة)</button>':''}
    <button data-m="hours">⏰ مواعيد كل المحطات</button>
    <button data-m="pw">🔑 تغيير كلمة السر</button>
+   ${isAdmin()?'<button data-m="backup">💾 تنزيل نسخة احتياطية من كل البيانات</button>':''}
    ${perm!=='granted'&&perm!=='na'?'<button data-m="notif">🔔 تفعيل الإشعارات على الجهاز ده</button>':'<div class="note" style="padding:10px">🔔 الإشعارات شغالة على الجهاز ده</div>'}
-  </div><p class="note">الأسماء (الموردين والشركات والمحطات والكسارات) بتتحدّث من بيونير مع كل مزامنة.</p>`;
+  </div>${isAdmin()?'<div id="accbox"><div class="empty">جاري تحميل الحسابات…</div></div>':''}<p class="note">الأسماء (الموردين والشركات والمحطات والكسارات) بتتحدّث من بيونير مع كل مزامنة.</p>`;
   $('#main').innerHTML=h;
-  $('#main').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='users')go('users');else if(m==='hours')go('hours');else if(m==='pw')changePw();else askNotify().then(()=>render(true));});
+  if(isAdmin())loadAccBox();
+  $('#main').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='users')go('users');else if(m==='hours')go('hours');else if(m==='pw')changePw();else if(m==='backup')backupAll();else askNotify().then(()=>render(true));});
 }
 
+async function backupAll(){
+  if(!isAdmin())return;toast('جاري تجميع البيانات…');
+  try{
+    const out={exportedAt:new Date().toISOString(),project:'pioneer-operations'};
+    for(const c of ['orders','exec','days','sup','users','codes','meta','requests']){const s=await getDocs(collection(db,c));out[c]={};s.forEach(x=>{out[c][x.id]=x.data();});}
+    const stamp=opDay();const dl=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();};
+    dl(`tashgheel-pioneer-backup-${stamp}.json`,new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
+    const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;const L=[['اليوم','المورد','الشركة','المحطة','النوع','مطلوب','اتنفذ','الكسارات','ملحوظة'].map(q).join(',')];
+    for(const id of Object.keys(out.orders).sort()){const o=out.orders[id];const e=out.exec[id]||{};for(const ln of o.lines||[])L.push([o.dayKey,o.supplier||supName(o.sid),ln.customer,ln.station,ln.mat,ln.qty,(e.done||{})[ln.id]||0,(ln.crushers||[]).join(' / '),ln.note||''].map(q).join(','));}
+    setTimeout(()=>dl(`tashgheel-pioneer-orders-${stamp}.csv`,new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'})),600);
+    toast('اتنزلت النسخة ✓ (ملفين)');
+  }catch(e){toast('محصلش: '+e.code,1);}
+}
+async function loadAccBox(){
+  const box=$('#accbox');if(!box)return;
+  let users=[],CODES={};
+  try{const a=await getDocs(collection(db,'users'));a.forEach(x=>users.push({uid:x.id,...x.data()}));const b=await getDocs(collection(db,'codes'));b.forEach(x=>CODES[x.id]=x.data().code);}catch(e){box.innerHTML='';return;}
+  USERS=users;USERCODES=CODES;
+  const rank=u=>u.uid===ME.uid?0:(u.role==='admin'?1:(u.role==='viewer'?2:3));
+  users.sort((a,b)=>rank(a)-rank(b)||String(a.name).localeCompare(String(b.name),'ar'));
+  const link=location.origin+location.pathname;
+  box.innerHTML=`<h3 style="margin:16px 0 8px">🔐 كل الحسابات وكلمات السر</h3>
+   <div class="acclist">${users.map(u=>`<div class="accrow ${u.active?'':'off'}">
+     <div class="an">${esc(u.name||u.username)} ${u.role==='admin'?'<span class="chip">مدير</span>':u.role==='viewer'?'<span class="chip c-mut">مشاهدة</span>':''}${u.active?'':' <span class="chip c-bad">موقوف</span>'}</div>
+     <div class="ac"><span>اليوزر <b dir="ltr">${esc(u.username)}</b></span><span>الباسورد <b dir="ltr">${CODES[u.uid]?esc(CODES[u.uid]):'—'}</b></span></div>
+     ${u.role!=='admin'&&u.active&&CODES[u.uid]?`<a class="btn ok" target="_blank" href="https://wa.me/?text=${encodeURIComponent(`${u.name}\nلينك تشغيل بيونير: ${link}\nاسم المستخدم: ${u.username}\nالكود: ${CODES[u.uid]}`)}">واتساب</a>`:''}</div>`).join('')}</div>
+   ${CODES[ME.uid]?'':'<div class="note" style="color:var(--bad)">باسوردك إنت مش ظاهر لأنه لسه مش محفوظ — غيّره مرة من «🔑 تغيير كلمة السر» (ممكن تكتب نفس الكلمة) عشان يتحفظ ويظهر هنا.</div>'}
+   <div class="bar" style="margin-top:8px"><button class="btn pri" id="accprint">🖨️ طباعة / PDF</button><button class="btn" id="accmanage">تغيير كود / إضافة مستخدم</button></div>`;
+  $('#accprint').onclick=printAccounts;$('#accmanage').onclick=()=>go('users');
+}
 /* ---------- station hours (all) ---------- */
 function renderHours(){
   $('#crumb').textContent='مواعيد المحطات';
@@ -913,7 +952,14 @@ async function renderUsers(){
   const CODES={};try{const s=await getDocs(collection(db,'codes'));s.forEach(x=>CODES[x.id]=x.data().code);}catch(e){}
   USERS=users;USERCODES=CODES;
   const supOpts=(NAMES.suppliers||[]).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
-  let h=`<div class="bar"><button class="btn" id="mypw">🔑 تغيير كلمة السر بتاعتي</button></div>
+  const spare=users.find(u=>u.role==='admin'&&u.uid!==ME.uid&&u.active);
+  let h=`<div class="panel" style="border:2px solid var(--brand2)"><b>🛟 لو نسيت كلمة السر بتاعتك</b>
+   <ol class="note" style="margin:6px 0;padding-inline-start:20px;font-size:14px">
+    <li>ادخل بـ <b>الحساب الاحتياطي</b> (مكتوب في الورقة).</li><li>افتح المزيد ← المستخدمين ← 👁 إظهار الأكواد، وهتلاقي كلمة سرك.</li></ol>
+   ${CODES[ME.uid]?'':'<div class="banner warn" style="font-size:14px;padding:8px 10px">⚠️ كلمة سرك لسه مش محفوظة — دوس «تغيير كلمة السر بتاعتي» مرة واحدة (ممكن تكتب نفس الكلمة القديمة) عشان تتحفظ.</div>'}
+   <div class="bar" style="margin:8px 0 0"><button class="btn" id="mypw">🔑 تغيير كلمة السر بتاعتي</button>
+   ${spare?`<span class="note">الحساب الاحتياطي: <b dir="ltr">${esc(spare.username)}</b>${CODES[spare.uid]?` — الكود <b class="code" data-c="${esc(CODES[spare.uid])}">••••••</b>`:''}</span>`:'<button class="btn ok" id="mkspare">اعمل الحساب الاحتياطي</button>'}</div><div id="spareres"></div></div>
+  <div class="bar" style="display:none"></div>
    <div class="panel" style="border:2px solid var(--good)"><b>⚡ يوزر لكل مورد مرة واحدة</b><p class="note" style="margin:4px 0 8px">بيعمل لكل مورد ملوش يوزر: اسم مستخدم بالإنجليزي + كود 6 أرقام، ويطلعلك القائمة تبعتها لكل واحد على الواتساب.</p><button class="btn ok" id="bulk">اعمل يوزرات لكل الموردين</button><div id="bulkres"></div></div>
    <div class="panel"><b>مستخدم واحد جديد</b>
    <div class="filters" style="margin-top:10px"><select id="nrole"><option value="supplier">مورد</option><option value="viewer">مشاهدة بس (صاحب الشركة)</option></select>
@@ -922,7 +968,7 @@ async function renderUsers(){
    <button class="btn pri" id="nadd">إضافة</button></div><div id="nres"></div></div>
    <div class="bar" style="margin-top:6px"><b style="flex:1;font-size:17px">كل الحسابات</b><button class="btn" id="showc">👁 إظهار الأكواد</button><button class="btn pri" id="printacc">🖨️ طباعة / PDF</button></div>
    <div class="panel wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الكود</th><th>الحالة</th><th></th></tr></thead><tbody>
-   ${users.sort((a,b)=>(a.role>b.role?1:-1)).map(u=>`<tr><td>${esc(u.name)}</td><td dir="ltr" style="text-align:right"><b>${esc(u.username)}</b></td><td dir="ltr" style="text-align:right">${u.uid===ME.uid?'<span class="mut">بتاعتك</span>':(CODES[u.uid]?`<b class="code" data-c="${esc(CODES[u.uid])}">••••••</b>`:'<span class="mut">—</span>')}</td><td>${u.active?'<span class="chip c-good">شغّال</span>':'<span class="chip c-bad">موقوف</span>'}</td><td style="display:flex;gap:6px">${u.uid!==ME.uid?`<button class="btn" data-chg="${u.uid}">🔑 تغيير الكود</button><button class="btn ${u.active?'danger':''}" data-tog="${u.uid}" data-a="${u.active?1:0}">${u.active?'إيقاف':'تشغيل'}</button>`:''}</td></tr>`).join('')}
+   ${users.sort((a,b)=>(a.role>b.role?1:-1)).map(u=>`<tr><td>${esc(u.name)}</td><td dir="ltr" style="text-align:right"><b>${esc(u.username)}</b></td><td dir="ltr" style="text-align:right">${CODES[u.uid]?`<b class="code" data-c="${esc(CODES[u.uid])}">••••••</b>`:(u.uid===ME.uid?'<span class="mut" style="color:var(--bad)">غيّرها مرة عشان تتحفظ</span>':'<span class="mut">—</span>')}</td><td>${u.role==='admin'?'<span class="chip">مدير</span> ':''}${u.active?'<span class="chip c-good">شغّال</span>':'<span class="chip c-bad">موقوف</span>'}</td><td style="display:flex;gap:6px">${u.uid!==ME.uid?`<button class="btn" data-chg="${u.uid}">🔑 تغيير الكود</button><button class="btn ${u.active?'danger':''}" data-tog="${u.uid}" data-a="${u.active?1:0}">${u.active?'إيقاف':'تشغيل'}</button>`:''}</td></tr>`).join('')}
    </tbody></table></div>`;
   $('#main').innerHTML=h;
   const role=$('#nrole');role.onchange=()=>{$('#nsup').style.display=role.value==='supplier'?'':'none';$('#nname').style.display=role.value==='supplier'?'none':'';};
@@ -930,6 +976,14 @@ async function renderUsers(){
   $('#nadd').onclick=addUser;$('#bulk').onclick=()=>bulkUsers(users);$('#mypw').onclick=changePw;
   $('#showc').onclick=()=>{const on=$('#showc').dataset.on!=='1';$('#showc').dataset.on=on?'1':'0';$('#showc').textContent=on?'🙈 إخفاء الأكواد':'👁 إظهار الأكواد';$('#main').querySelectorAll('.code').forEach(b=>b.textContent=on?b.dataset.c:'••••••');};
   $('#printacc').onclick=printAccounts;
+  const ms=$('#mkspare');if(ms)ms.onclick=async()=>{
+    if(!confirm('هعمل حساب مدير احتياطي تكتبه في ورقة وتحتفظ بيها. موافق؟'))return;ms.disabled=true;
+    const taken=new Set(users.map(u=>u.username));let un='pioneer',n=2;while(taken.has(un))un='pioneer'+n++;const pin=easyCode();
+    try{const sec=initializeApp(CFG,'spare'+Date.now());const sa=getAuth(sec);const cr=await createUserWithEmailAndPassword(sa,toEmail(un),pin);
+      await setDoc(doc(db,'users',cr.user.uid),{username:un,name:'حساب احتياطي',role:'admin',sid:null,active:true,createdAt:serverTimestamp()});
+      await setDoc(doc(db,'codes',cr.user.uid),{username:un,name:'حساب احتياطي',sid:null,code:pin,updatedAt:serverTimestamp()});await signOut(sa);
+      $('#spareres').innerHTML=`<div class="banner good" style="margin-top:8px;font-size:20px"><span>اكتب دول في ورقة:<br>اسم المستخدم: <b dir="ltr">${un}</b><br>الكود: <b dir="ltr">${pin}</b></span></div>`;}
+    catch(e){toast('محصلش: '+e.code,1);ms.disabled=false;}};
   $('#main').querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>changeCode(users.find(u=>u.uid===b.dataset.chg),CODES[b.dataset.chg]));
   $('#main').querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{try{await updateDoc(doc(db,'users',b.dataset.tog),{active:b.dataset.a!=='1'});renderUsers();}catch(e){toast('محصلش: '+e.code,1);}});
 }
@@ -954,7 +1008,7 @@ function changeCode(u,old){
     catch(e){toast('محصلش: '+e.code,1);$('#nsave').disabled=false;}};
 }
 function printAccounts(){
-  const link=location.origin+location.pathname;const rows=USERS.filter(u=>u.uid!==ME.uid&&u.active).sort((a,b)=>(a.role>b.role?1:-1));
+  const link=location.origin+location.pathname;const rows=USERS.filter(u=>u.active).sort((a,b)=>(a.role>b.role?1:-1));
   const w=window.open('','_blank');if(!w){toast('المتصفح منع فتح الصفحة',1);return;}
   w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>حسابات تشغيل بيونير</title><style>
    body{font-family:Cairo,Tahoma,sans-serif;margin:16px;color:#1c2430}h1{color:#16324f;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:10px 0}th{background:#16324f;color:#fff;padding:7px}td{border-bottom:1px solid #ddd;padding:7px;text-align:center;font-size:15px}td.n{text-align:right;font-weight:700}
