@@ -391,6 +391,7 @@ $('#lf').addEventListener('submit',async e=>{
   catch(err){$('#err').textContent=(err.code||'').includes('network')?'مفيش نت، جرّب تاني':'اسم المستخدم أو كلمة السر غلط';}
   $('#lbtn').disabled=false;
 });
+try{const pu=new URLSearchParams(location.search).get('u');if(pu){$('#un').value=pu;setTimeout(()=>$('#pw').focus(),300);}}catch(e){}
 function chkSetup(){const on=location.hash==='#setup';$('#lf').hidden=on;$('#sf').hidden=!on;}chkSetup();window.addEventListener('hashchange',chkSetup);
 $('#sf').addEventListener('submit',async e=>{
   e.preventDefault();$('#serr').textContent='';
