@@ -1,6 +1,6 @@
 {
- "name": "بيونير — التشغيل",
- "short_name": "بيونير تشغيل",
+ "name": "تشغيل بيونير",
+ "short_name": "تشغيل بيونير",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
