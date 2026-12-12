@@ -874,6 +874,8 @@ function renderHours(){
 async function renderUsers(){
   $('#crumb').textContent='المستخدمين';
   let users=[];try{const s=await getDocs(collection(db,'users'));s.forEach(x=>users.push({uid:x.id,...x.data()}));}catch(e){}
+  const CODES={};try{const s=await getDocs(collection(db,'codes'));s.forEach(x=>CODES[x.id]=x.data().code);}catch(e){}
+  USERS=users;USERCODES=CODES;
   const supOpts=(NAMES.suppliers||[]).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
   let h=`<div class="bar"><button class="btn" id="mypw">🔑 تغيير كلمة السر بتاعتي</button></div>
    <div class="panel" style="border:2px solid var(--good)"><b>⚡ يوزر لكل مورد مرة واحدة</b><p class="note" style="margin:4px 0 8px">بيعمل لكل مورد ملوش يوزر: اسم مستخدم بالإنجليزي + كود 6 أرقام، ويطلعلك القائمة تبعتها لكل واحد على الواتساب.</p><button class="btn ok" id="bulk">اعمل يوزرات لكل الموردين</button><div id="bulkres"></div></div>
@@ -882,14 +884,50 @@ async function renderUsers(){
    <select id="nsup">${supOpts}</select><input type="text" id="nname" placeholder="الاسم اللي يظهر" style="display:none">
    <input type="text" id="nuser" placeholder="اسم المستخدم (إنجليزي)" dir="ltr" autocapitalize="off"><input type="text" id="npin" placeholder="كود 6 أرقام" dir="ltr" inputmode="numeric" maxlength="12" style="width:130px"><button class="btn" id="ngen">توليد كود</button>
    <button class="btn pri" id="nadd">إضافة</button></div><div id="nres"></div></div>
-   <div class="panel wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>النوع</th><th>الحالة</th><th></th></tr></thead><tbody>
-   ${users.sort((a,b)=>(a.role>b.role?1:-1)).map(u=>`<tr><td>${esc(u.name)}</td><td dir="ltr" style="text-align:right">${esc(u.username)}</td><td>${{admin:'مدير',viewer:'مشاهدة',supplier:'مورد'}[u.role]||u.role}</td><td>${u.active?'<span class="chip c-good">شغّال</span>':'<span class="chip c-bad">موقوف</span>'}</td><td>${u.uid!==ME.uid?`<button class="btn ${u.active?'danger':''}" data-tog="${u.uid}" data-a="${u.active?1:0}">${u.active?'إيقاف':'تشغيل'}</button>`:''}</td></tr>`).join('')}
-   </tbody></table></div><p class="note">لتغيير كود مورد: أوقف اليوزر القديم واعمل يوزر جديد.</p>`;
+   <div class="bar" style="margin-top:6px"><b style="flex:1;font-size:17px">كل الحسابات</b><button class="btn" id="showc">👁 إظهار الأكواد</button><button class="btn pri" id="printacc">🖨️ طباعة / PDF</button></div>
+   <div class="panel wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الكود</th><th>الحالة</th><th></th></tr></thead><tbody>
+   ${users.sort((a,b)=>(a.role>b.role?1:-1)).map(u=>`<tr><td>${esc(u.name)}</td><td dir="ltr" style="text-align:right"><b>${esc(u.username)}</b></td><td dir="ltr" style="text-align:right">${u.uid===ME.uid?'<span class="mut">بتاعتك</span>':(CODES[u.uid]?`<b class="code" data-c="${esc(CODES[u.uid])}">••••••</b>`:'<span class="mut">—</span>')}</td><td>${u.active?'<span class="chip c-good">شغّال</span>':'<span class="chip c-bad">موقوف</span>'}</td><td style="display:flex;gap:6px">${u.uid!==ME.uid?`<button class="btn" data-chg="${u.uid}">🔑 تغيير الكود</button><button class="btn ${u.active?'danger':''}" data-tog="${u.uid}" data-a="${u.active?1:0}">${u.active?'إيقاف':'تشغيل'}</button>`:''}</td></tr>`).join('')}
+   </tbody></table></div>`;
   $('#main').innerHTML=h;
   const role=$('#nrole');role.onchange=()=>{$('#nsup').style.display=role.value==='supplier'?'':'none';$('#nname').style.display=role.value==='supplier'?'none':'';};
-  $('#ngen').onclick=()=>{$('#npin').value=String(Math.floor(100000+Math.random()*900000));};
+  $('#ngen').onclick=()=>{$('#npin').value=easyCode();};
   $('#nadd').onclick=addUser;$('#bulk').onclick=()=>bulkUsers(users);$('#mypw').onclick=changePw;
+  $('#showc').onclick=()=>{const on=$('#showc').dataset.on!=='1';$('#showc').dataset.on=on?'1':'0';$('#showc').textContent=on?'🙈 إخفاء الأكواد':'👁 إظهار الأكواد';$('#main').querySelectorAll('.code').forEach(b=>b.textContent=on?b.dataset.c:'••••••');};
+  $('#printacc').onclick=printAccounts;
+  $('#main').querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>changeCode(users.find(u=>u.uid===b.dataset.chg),CODES[b.dataset.chg]));
   $('#main').querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{try{await updateDoc(doc(db,'users',b.dataset.tog),{active:b.dataset.a!=='1'});renderUsers();}catch(e){toast('محصلش: '+e.code,1);}});
+}
+let USERS=[],USERCODES={};
+const easyCode=()=>{const r=()=>Math.floor(Math.random()*10);const p=Math.random();if(p<.34){const a=1+Math.floor(Math.random()*9),b=r(),c=r();return `${a}${b}${c}${a}${b}${c}`;}if(p<.67){const a=1+Math.floor(Math.random()*9),b=r(),c=r();return `${a}${a}${b}${b}${c}${c}`;}return String(Math.floor(100000+Math.random()*900000));};
+function changeCode(u,old){
+  if(!u)return;
+  modal(`<h2>🔑 تغيير كود ${esc(u.name)}<button class="x">✕</button></h2>
+   <p class="note">اسم المستخدم: <b dir="ltr">${esc(u.username)}</b>${old?'':'<br><span style="color:var(--bad)">الكود القديم مش محفوظ — مينفعش يتغيّر من هنا. أوقف اليوزر ده واعمل واحد جديد.</span>'}</p>
+   ${old?`<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="ncode" dir="ltr" inputmode="numeric" maxlength="12" value="${easyCode()}" style="font-size:22px;width:170px;text-align:center"><button class="btn" id="ngen2">كود تاني سهل</button></div>
+   <div class="acts"><button class="btn pri" id="nsave">حفظ الكود الجديد</button></div>`:''}`);
+  $('#mbox .x').onclick=closeModal;if(!old)return;
+  $('#ngen2').onclick=()=>{$('#ncode').value=easyCode();};
+  $('#nsave').onclick=async()=>{const nc=$('#ncode').value.trim();if(nc.length<6){toast('الكود لازم 6 أرقام أو حروف على الأقل',1);return;}
+    $('#nsave').disabled=true;
+    try{const sec=initializeApp(CFG,'chg'+Date.now());const sa=getAuth(sec);
+      await signInWithEmailAndPassword(sa,toEmail(u.username),old);await updatePassword(sa.currentUser,nc);await signOut(sa);
+      await setDoc(doc(db,'codes',u.uid),{username:u.username,name:u.name,sid:u.sid||null,code:nc,updatedAt:serverTimestamp()});
+      closeModal();toast(`اتغيّر ✓ الكود الجديد: ${nc}`);renderUsers();
+      const link=location.origin+location.pathname;const msg=`${u.name}\nكودك الجديد في تشغيل بيونير: ${nc}\nاسم المستخدم: ${u.username}\n${link}`;
+      modal(`<h2>اتغيّر ✓<button class="x">✕</button></h2><div class="banner good"><span style="white-space:pre-line">${esc(msg)}</span></div><div class="acts"><a class="btn ok" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">ابعته واتساب</a></div>`);$('#mbox .x').onclick=closeModal;}
+    catch(e){toast('محصلش: '+e.code,1);$('#nsave').disabled=false;}};
+}
+function printAccounts(){
+  const link=location.origin+location.pathname;const rows=USERS.filter(u=>u.uid!==ME.uid&&u.active).sort((a,b)=>(a.role>b.role?1:-1));
+  const w=window.open('','_blank');if(!w){toast('المتصفح منع فتح الصفحة',1);return;}
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>حسابات تشغيل بيونير</title><style>
+   body{font-family:Cairo,Tahoma,sans-serif;margin:16px;color:#1c2430}h1{color:#16324f;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:10px 0}th{background:#16324f;color:#fff;padding:7px}td{border-bottom:1px solid #ddd;padding:7px;text-align:center;font-size:15px}td.n{text-align:right;font-weight:700}
+   .l{direction:ltr;unicode-bidi:isolate;font-weight:800}.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;page-break-before:always}.c{border:1.5px dashed #888;border-radius:10px;padding:10px;break-inside:avoid}.c h3{margin:0 0 6px;color:#16324f}.c div{display:flex;justify-content:space-between;font-size:15px}.c .lk{font-size:11px;color:#22507d;direction:ltr;margin-top:4px}
+   @media print{button{display:none}}</style></head><body><button onclick="print()" style="font-size:18px;padding:8px 18px;margin-bottom:10px">🖨️ طباعة / حفظ PDF</button>
+   <h1>تشغيل بيونير — الحسابات</h1><div>اللينك: <span class="l">${link}</span></div>
+   <table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الكود</th></tr></thead><tbody>${rows.map(u=>`<tr><td class="n">${esc(u.name)}</td><td class="l">${esc(u.username)}</td><td class="l">${esc(USERCODES[u.uid]||'—')}</td></tr>`).join('')}</tbody></table>
+   <div class="cards">${rows.map(u=>`<div class="c"><h3>${esc(u.name)}</h3><div><span>اسم المستخدم</span><span class="l">${esc(u.username)}</span></div><div><span>الكود</span><span class="l">${esc(USERCODES[u.uid]||'—')}</span></div><div class="lk">${link}</div></div>`).join('')}</div></body></html>`);
+  w.document.close();
 }
 const UN={'14':'hammam','15':'waleed','16':'mahmoud','17':'ali','18':'attar','19':'tabbal','20':'khaled','21':'mohanad'};
 async function bulkUsers(users){
@@ -900,11 +938,12 @@ async function bulkUsers(users){
   $('#bulk').disabled=true;const out=[];const link=location.origin+location.pathname;
   for(const s of todo){
     let un=UN[s.id]||('m'+s.id);let n=2;while(taken.has(un))un=(UN[s.id]||'m'+s.id)+n++;taken.add(un);
-    const pin=String(Math.floor(100000+Math.random()*900000));
+    const pin=easyCode();
     $('#bulkres').innerHTML=`<div class="note">جاري عمل يوزر ${esc(s.name)}…</div>`;
     try{const sec=initializeApp(CFG,'sec'+Date.now()+s.id);const sa=getAuth(sec);
       const cr=await createUserWithEmailAndPassword(sa,toEmail(un),pin);
       await setDoc(doc(db,'users',cr.user.uid),{username:un,name:s.name,role:'supplier',sid:s.id,active:true,createdAt:serverTimestamp()});
+      await setDoc(doc(db,'codes',cr.user.uid),{username:un,name:s.name,sid:s.id,code:pin,updatedAt:serverTimestamp()});
       await signOut(sa);out.push({s,un,pin,ok:true});}
     catch(e){out.push({s,un,ok:false,err:e.code});}
   }
@@ -925,6 +964,7 @@ async function addUser(){
     const sec=initializeApp(CFG,'sec'+Date.now());const sa=getAuth(sec);
     const cr=await createUserWithEmailAndPassword(sa,toEmail(un),pin);
     await setDoc(doc(db,'users',cr.user.uid),{username:un,name,role,sid,active:true,createdAt:serverTimestamp()});
+    await setDoc(doc(db,'codes',cr.user.uid),{username:un,name,sid,code:pin,updatedAt:serverTimestamp()});
     await signOut(sa);
     const link=location.origin+location.pathname;
     const msg=`لينك تشغيل بيونير: ${link}\nاسم المستخدم: ${un}\nالكود: ${pin}`;
@@ -984,6 +1024,7 @@ function csv(){
   const blob=new Blob(['﻿'+L.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`تشغيل_${R.from}_${R.to}.csv`;a.click();
 }
 
+window.pioneerSeedCodes=async(list)=>{if(!isAdmin())throw new Error('admin only');const s=await getDocs(collection(db,'users'));const by={};s.forEach(x=>by[x.data().username]={uid:x.id,...x.data()});const out=[];for(const [un,code] of list){const u=by[un];if(!u){out.push(un+':missing');continue;}await setDoc(doc(db,'codes',u.uid),{username:un,name:u.name,sid:u.sid||null,code,updatedAt:serverTimestamp()});out.push(un+':ok');}return out.join(',');};
 /* names import (used by the sync from Pioneer) */
 window.pioneerImportNames=async(obj)=>{if(!isAdmin())throw new Error('admin only');await setDoc(doc(db,'meta','names'),{...obj,updatedAt:serverTimestamp()});NAMES=obj;render();return 'ok';};
 window.pioneerExport=async(from,to)=>{const qo=query(collection(db,'orders'),where('dayNum','>=',dnum(from)),where('dayNum','<=',dnum(to)));const qe=query(collection(db,'exec'),where('dayNum','>=',dnum(from)),where('dayNum','<=',dnum(to)));const [a,b]=await Promise.all([getDocs(qo),getDocs(qe)]);const O=[],E=[];a.forEach(x=>O.push(x.data()));b.forEach(x=>E.push(x.data()));return JSON.stringify({orders:O,exec:E});};
