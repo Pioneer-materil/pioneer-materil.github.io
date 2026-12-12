@@ -375,7 +375,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261212213322';
+const BUILD='20261212213816';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)location.reload();}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
@@ -1064,7 +1064,7 @@ async function loadMoreData(){
   const sups=users.filter(u=>u.role==='supplier').sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
   const sc=$('#supcount');if(sc)sc.textContent=`(${sups.length})`;
   const box=$('#accbox');if(box){box.innerHTML=`<div class="acclist">${sups.map(u=>row(u,u.active&&CODES[u.uid]?`<a class="btn ok" target="_blank" href="${wa(u,CODES[u.uid])}">${L('واتساب','WhatsApp')}</a>`:'')).join('')}</div>
-   <div class="bar" style="margin-top:8px"><button class="btn pri" id="accprint">🖨️ ${L('طباعة / PDF','Print / PDF')}</button><button class="btn" id="accmanage">${L('تغيير كود / إضافة مورد','Change code / add supplier')}</button></div>`;
+   <div class="bar" style="margin-top:8px"><button class="btn pri" id="accprint">⬇️ ${L('تنزيل / 🖨️ طباعة','Download / 🖨️ Print')}</button><button class="btn" id="accmanage">${L('تغيير كود / إضافة مورد','Change code / add supplier')}</button></div>`;
    $('#accprint').onclick=printAccounts;$('#accmanage').onclick=()=>go('users');}
 }
 async function makeExtraAccount(role,btn,nm){
@@ -1134,7 +1134,7 @@ async function renderUsers(){
    <select id="nsup">${supOpts}</select><input type="text" id="nname" placeholder="الاسم اللي يظهر" style="display:none">
    <input type="text" id="nuser" placeholder="اسم المستخدم (إنجليزي)" dir="ltr" autocapitalize="off"><input type="text" id="npin" placeholder="كود 6 أرقام" dir="ltr" inputmode="numeric" maxlength="12" style="width:130px"><button class="btn" id="ngen">توليد كود</button>
    <button class="btn pri" id="nadd">إضافة</button></div><div id="nres"></div></div>
-   <div class="bar" style="margin-top:6px"><b style="flex:1;font-size:17px">كل الحسابات</b><button class="btn" id="showc">👁 إظهار الأكواد</button><button class="btn pri" id="printacc">🖨️ طباعة / PDF</button></div>
+   <div class="bar" style="margin-top:6px"><b style="flex:1;font-size:17px">كل الحسابات</b><button class="btn" id="showc">👁 إظهار الأكواد</button><button class="btn pri" id="printacc">⬇️ تنزيل / 🖨️ طباعة</button></div>
    <div class="panel wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الكود</th><th>الحالة</th><th></th></tr></thead><tbody>
    ${users.sort((a,b)=>(a.role>b.role?1:-1)).map(u=>`<tr><td>${esc(u.name)}</td><td dir="ltr" style="text-align:right"><b>${esc(u.username)}</b></td><td dir="ltr" style="text-align:right">${CODES[u.uid]?`<b class="code" data-c="${esc(CODES[u.uid])}">••••••</b>`:(u.uid===ME.uid?'<span class="mut" style="color:var(--bad)">غيّرها مرة عشان تتحفظ</span>':'<span class="mut">—</span>')}</td><td>${u.role==='admin'?'<span class="chip">مدير</span> ':''}${u.active?'<span class="chip c-good">شغّال</span>':'<span class="chip c-bad">موقوف</span>'}</td><td style="display:flex;gap:6px">${u.uid!==ME.uid?`<button class="btn" data-chg="${u.uid}">🔑 تغيير الكود</button><button class="btn ${u.active?'danger':''}" data-tog="${u.uid}" data-a="${u.active?1:0}">${u.active?'إيقاف':'تشغيل'}</button>`:''}</td></tr>`).join('')}
    </tbody></table></div>`;
@@ -1175,17 +1175,34 @@ function changeCode(u,old){
       modal(`<h2>اتغيّر ✓<button class="x">✕</button></h2><div class="banner good"><span style="white-space:pre-line">${esc(msg)}</span></div><div class="acts"><a class="btn ok" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">ابعته واتساب</a></div>`);$('#mbox .x').onclick=closeModal;}
     catch(e){toast('محصلش: '+e.code,1);$('#nsave').disabled=false;}};
 }
+function accountsSheetHTML(){
+  const link=location.origin+location.pathname;
+  const rank=u=>u.role==='admin'?0:(u.role==='viewer'?1:2);
+  const rows=USERS.filter(u=>u.active).sort((a,b)=>rank(a)-rank(b)||String(a.name).localeCompare(String(b.name),'ar'));
+  const role=u=>u.role==='admin'?'مدير':(u.role==='viewer'?'مشاهدة':'مورد');
+  return `<div class="accsheet" dir="rtl" style="font-family:Cairo,Tahoma,sans-serif;color:#1c2430;background:#fff;padding:18px;width:760px">
+   <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #16324f;padding-bottom:8px;margin-bottom:10px"><img src="icon-512.png" style="width:70px;height:70px" alt=""><div><div style="font-size:24px;font-weight:800;color:#16324f">تشغيل بيونير — الحسابات</div><div style="font-size:13px;color:#6b7585">${esc(dmy(opDay()))}</div></div></div>
+   <div style="background:#f4f6f9;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:14px">اللينك: <b dir="ltr" style="unicode-bidi:isolate">${link}</b></div>
+   <table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr>${['الاسم','النوع','اسم المستخدم','الباسورد'].map(t=>`<th style="background:#16324f;color:#fff;padding:7px">${t}</th>`).join('')}</tr></thead>
+   <tbody>${rows.map(u=>`<tr><td style="border-bottom:1px solid #e3e7ee;padding:7px;font-weight:700">${esc(u.name)}</td><td style="border-bottom:1px solid #e3e7ee;padding:7px;text-align:center">${role(u)}</td><td style="border-bottom:1px solid #e3e7ee;padding:7px;text-align:center;font-weight:800" dir="ltr">${esc(u.username)}</td><td style="border-bottom:1px solid #e3e7ee;padding:7px;text-align:center;font-weight:800;font-size:17px;color:#16324f" dir="ltr">${esc(USERCODES[u.uid]||'—')}</td></tr>`).join('')}</tbody></table>
+   <div style="font-size:12px;color:#7a5300;background:#fff6e5;border-radius:6px;padding:6px 10px;margin-top:10px">⚠️ الورقة دي سرّية — كل مورد ياخد بياناته بس.</div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;page-break-before:always;break-before:page">${rows.filter(u=>u.role!=='admin').map(u=>`<div style="border:1.5px dashed #8a97a8;border-radius:10px;padding:10px;break-inside:avoid;page-break-inside:avoid"><div style="font-size:12px;color:#6b7585">تشغيل بيونير</div><div style="font-size:19px;font-weight:800;color:#16324f">${esc(u.name)}</div><div style="display:flex;justify-content:space-between;font-size:14px;margin-top:4px"><span>اسم المستخدم</span><b dir="ltr" style="font-size:17px">${esc(u.username)}</b></div><div style="display:flex;justify-content:space-between;font-size:14px"><span>الباسورد</span><b dir="ltr" style="font-size:17px;color:#16324f">${esc(USERCODES[u.uid]||'—')}</b></div><div dir="ltr" style="font-size:10px;color:#22507d;margin-top:4px">${link}?u=${esc(u.username)}</div></div>`).join('')}</div></div>`;
+}
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)){res();return;}const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 function printAccounts(){
-  const link=location.origin+location.pathname;const rows=USERS.filter(u=>u.active).sort((a,b)=>(a.role>b.role?1:-1));
-  const w=window.open('','_blank');if(!w){toast('المتصفح منع فتح الصفحة',1);return;}
-  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>حسابات تشغيل بيونير</title><style>
-   body{font-family:Cairo,Tahoma,sans-serif;margin:16px;color:#1c2430}h1{color:#16324f;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:10px 0}th{background:#16324f;color:#fff;padding:7px}td{border-bottom:1px solid #ddd;padding:7px;text-align:center;font-size:15px}td.n{text-align:right;font-weight:700}
-   .l{direction:ltr;unicode-bidi:isolate;font-weight:800}.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;page-break-before:always}.c{border:1.5px dashed #888;border-radius:10px;padding:10px;break-inside:avoid}.c h3{margin:0 0 6px;color:#16324f}.c div{display:flex;justify-content:space-between;font-size:15px}.c .lk{font-size:11px;color:#22507d;direction:ltr;margin-top:4px}
-   @media print{button{display:none}}</style></head><body><button onclick="print()" style="font-size:18px;padding:8px 18px;margin-bottom:10px">🖨️ طباعة / حفظ PDF</button>
-   <h1>تشغيل بيونير — الحسابات</h1><div>اللينك: <span class="l">${link}</span></div>
-   <table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الكود</th></tr></thead><tbody>${rows.map(u=>`<tr><td class="n">${esc(u.name)}</td><td class="l">${esc(u.username)}</td><td class="l">${esc(USERCODES[u.uid]||'—')}</td></tr>`).join('')}</tbody></table>
-   <div class="cards">${rows.map(u=>`<div class="c"><h3>${esc(u.name)}</h3><div><span>اسم المستخدم</span><span class="l">${esc(u.username)}</span></div><div><span>الكود</span><span class="l">${esc(USERCODES[u.uid]||'—')}</span></div><div class="lk">${link}</div></div>`).join('')}</div></body></html>`);
-  w.document.close();
+  modal(`<h2>📄 ${L('الحسابات','Accounts')}<button class="x">✕</button></h2>
+   <p class="note">${L('ورقة فيها كل الحسابات بالباسوردات، وكروت للموردين تتقص.','A sheet with all accounts and passwords, plus cut-out cards for suppliers.')}</p>
+   <div class="acts" style="justify-content:center"><button class="btn pri" id="accdl" style="font-size:17px;padding:10px 18px">⬇️ ${L('تنزيل PDF','Download PDF')}</button><button class="btn" id="accpr" style="font-size:17px;padding:10px 18px">🖨️ ${L('طباعة','Print')}</button></div>`);
+  $('#mbox .x').onclick=closeModal;
+  $('#accdl').onclick=async()=>{const b=$('#accdl');b.disabled=true;b.textContent=L('جاري التجهيز…','Preparing…');
+    try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+      const holder=document.createElement('div');holder.style.cssText='position:fixed;left:-10000px;top:0;';holder.innerHTML=accountsSheetHTML();document.body.appendChild(holder);{const w=document.createTreeWalker(holder,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))n.nodeValue=n.nodeValue.replace(/ /g,'\u00a0');}
+      await window.html2pdf().set({margin:8,filename:`tashgheel-pioneer-accounts-${opDay()}.pdf`,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(holder.firstElementChild).save();
+      holder.remove();toast(L('اتنزل ✓','Downloaded ✓'));closeModal();}
+    catch(e){toast(L('محصلش التنزيل — جرّب «طباعة» واختار حفظ PDF','Download failed — use Print and choose Save as PDF'),1);b.disabled=false;b.textContent='⬇️ '+L('تنزيل PDF','Download PDF');}};
+  $('#accpr').onclick=()=>{const w=window.open('','_blank');if(!w){toast(L('المتصفح منع فتح الصفحة','The browser blocked the page'),1);return;}
+    w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حسابات تشغيل بيونير</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet"><style>body{margin:0}.accsheet{width:auto!important;max-width:780px;margin:auto}@media print{.np{display:none}}</style></head><body><div class="np" style="padding:10px;text-align:center"><button onclick="print()" style="font-size:18px;padding:10px 22px">🖨️ طباعة / حفظ PDF</button></div>${accountsSheetHTML()}<script>setTimeout(()=>print(),900)<\/script></body></html>`);
+    w.document.close();closeModal();};
 }
 const UN={'14':'hammam','15':'waleed','16':'mahmoud','17':'ali','18':'attar','19':'tabbal','20':'khaled','21':'mohanad'};
 async function bulkUsers(users){
