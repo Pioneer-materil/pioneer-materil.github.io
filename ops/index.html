@@ -375,7 +375,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261212213816';
+const BUILD='20261212214447';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)location.reload();}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
@@ -404,7 +404,14 @@ function clock(ms){if(!ms)return '';const c=cairo(new Date(ms));const hh=c.h%12|
 function deadlinePassed(k,t){if(!t)return false;const [h,mi]=t.split(':').map(Number);const cur=opDay();if(dnum(cur)>dnum(k))return true;if(cur!==k)return false;const c=cairo();const mins=x=>((x.h-DAY_START+24)%24)*60+x.mi;return mins(c)>=mins({h,mi});}
 function weekStart(k){const [y,m,d]=k.split('-').map(Number);const wd=new Date(Date.UTC(y,m-1,d)).getUTCDay();return addDays(k,-((wd+1)%7));} // Saturday
 
-const DICT={
+const DICT={"ادخل بـ":"Log in with","(مكتوب في الورقة).":"(written on paper).","كود 6 أرقام":"6-digit code","الاسم اللي يظهر":"Display name",
+"تنزيل / 🖨️ طباعة":"Download / 🖨️ Print","اسم المستخدم (إنجليزي)":"Username (English)","غيّرها مرة عشان تتحفظ":"change it once to save it",
+"اكتب كلمة السر تاني":"Type the password again","كلمة السر (6 على الأقل)":"Password (6+ characters)","رقم":"no.",
+"افتح المزيد ← المستخدمين ← 👁 إظهار الأكواد، وهتلاقي كلمة سرك.":"Open More ← Users ← 👁 Show codes, and you will find your password.",
+"كلمة سرك لسه مش محفوظة — دوس «تغيير كلمة السر بتاعتي» مرة واحدة (ممكن تكتب نفس الكلمة القديمة) عشان تتحفظ.":"Your password is not saved yet — press «Change my password» once (you can type the same one) to save it.",
+"بيعمل لكل مورد ملوش يوزر: اسم مستخدم بالإنجليزي + كود 6 أرقام، ويطلعلك القائمة تبعتها لكل واحد على الواتساب.":"Creates a user for every supplier who has none: an English username + a 6-digit code, and gives you the list to send on WhatsApp.",
+"تشغيل بيونير — الحسابات":"Pioneer Operations — Accounts","الورقة دي سرّية — كل مورد ياخد بياناته بس.":"This sheet is confidential — each supplier gets only his own details.",
+"اللينك":"Link","النوع":"Type","طباعة / حفظ PDF":"Print / Save PDF",
 "تشغيل بيونير":"Pioneer Operations","تحديث":"Refresh","خروج":"Log out","دخول":"Log in","افتكرني على الجهاز ده":"Remember me on this device",
 "اسم المستخدم":"Username","كلمة السر":"Password","اسم المستخدم أو كلمة السر غلط":"Wrong username or password","مفيش نت، جرّب تاني":"No internet, try again",
 "الحساب ده موقوف":"This account is disabled","آخر تحديث":"Last update","رجوع":"Back",
@@ -462,20 +469,29 @@ const DICT={
 "الأحد":"Sun","الاتنين":"Mon","التلات":"Tue","الأربع":"Wed","الخميس":"Thu","الجمعة":"Fri","السبت":"Sat","النهارده":"Today","↩ النهارده":"↩ Today"
 };
 
+const DICT_NAMES={
+"محمد همام":"Mohamed Hammam","وليد فتحي":"Waleed Fathy","محمود ناقل الصف":"Mahmoud (Saff transport)","علي حسن محمد":"Ali Hassan Mohamed","محمد العطار":"Mohamed El Attar","محمد الطبال":"Mohamed El Tabbal","خالد المنشاوي":"Khaled El Menshawy","مهند البلتاجي":"Mohanad El Beltagy",
+"باسم":"Bassem","حساب احتياطي":"Spare account","صاحب الشركة":"Owner",
+"بيتر مكس":"Better Mix","اكسبريس":"Express","الصعيد":"El Saeed","انفينتي":"Infinity","ايجي مكس":"Egy Mix","جالف يوسف":"Gulf Youssef","جالف":"Gulf","جي بي":"GB","جيلاني":"Gilani","حسن العرباوي":"Hassan El Arabawy","ريلاينس":"Reliance","شريف العطار":"Sherif El Attar","فيلو مكس":"Velo Mix","عمرو البدري":"Amr El Badry","سليم":"Selim","ديمكس":"Demix",
+"العاصمة عدسه":"New Capital (Adasa)","زايد عدسه":"Zayed (Adasa)","التجمع":"Tagamoa","العاصمة":"New Capital","زايد":"Zayed","العاشر":"10th of Ramadan","اكتوبر":"October","أكتوبر":"October","بروكس الصعيد":"Brox El Saeed","بور سعيد انفينتي":"Port Said Infinity","ايجي مكس أكتوبر":"Egy Mix October","جالف مدينتي":"Gulf Madinaty","جي بي السخنة":"GB Sokhna","سن 6 حسن العرباوي":"Gravel 6 Hassan El Arabawy","موقع بروكس حسن":"Brox site Hassan","راس الحكمة":"Ras El Hekma","jv جلالة":"JV Galala","ريلاينس الرحاب":"Reliance Rehab","العبور الجديدة":"New Obour","بدر":"Badr","مدينتي":"Madinaty","القطامية":"Katameya","أبو رواش":"Abu Rawash",
+"أبو علي":"Abu Ali","الاخلاص":"El Ekhlas","الإخلاص":"El Ekhlas","ميد ستريد":"Mid Strid","محمد الندا":"Mohamed El Nada","ريدي روكس":"Ready Rocks","رويال الجلاله":"Royal Galala","رويال الجلالة":"Royal Galala","الوليد":"El Waleed","هيرمز":"Hermes",
+"سن 1":"Gravel 1","سن 2":"Gravel 2","سن 6":"Gravel 6","عدسة":"Adasa","عدسه":"Adasa","سن":"Gravel"
+};
+Object.assign(DICT,DICT_NAMES);
 let LANG=(()=>{try{return localStorage.getItem('po_lang')||'ar';}catch(e){return 'ar';}})();
 const L=(ar,en)=>LANG==='ar'?ar:en;
 const AR='؀-ۿ';
 const DKEYS=Object.keys(DICT).sort((a,b)=>b.length-a.length).map(k=>[new RegExp('(?<!['+AR+'])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!['+AR+'])','g'),DICT[k]]);
 const NAMESET=new Set();
-function trText(t){if(!t||!/[؀-ۿ]/.test(t))return t;const tt=t.trim();if(NAMESET.has(tt))return t;for(const [re,en] of DKEYS){if(re.test(t)){re.lastIndex=0;t=t.replace(re,en);}re.lastIndex=0;}return t;}
+function trText(t){if(!t||!/[؀-ۿ]/.test(t))return t;for(const [re,en] of DKEYS){if(re.test(t)){re.lastIndex=0;t=t.replace(re,en);}re.lastIndex=0;}return t;}
 function trNode(root){if(LANG!=='en'||!root)return;
   if(root.nodeType===3){const n=trText(root.nodeValue);if(n!==root.nodeValue)root.nodeValue=n;return;}
   if(root.nodeType!==1)return;
-  if(root.closest&&root.closest('[data-notr]'))return;
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('[data-notr],script,style')?2:1});let n;while((n=w.nextNode())){const v=trText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}
-  root.querySelectorAll&&root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(e=>{for(const a of ['placeholder','title','aria-label']){const v=e.getAttribute(a);if(v){const x=trText(v);if(x!==v)e.setAttribute(a,x);}}});}
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('script,style')?2:1});let n;while((n=w.nextNode())){const v=trText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}
+  [root,...(root.querySelectorAll?root.querySelectorAll('[placeholder],[title],[aria-label]'):[])].forEach(e=>{for(const a of ['placeholder','title','aria-label']){const v=e.getAttribute(a);if(v){const x=trText(v);if(x!==v)e.setAttribute(a,x);}}});}
 const trObs=new MutationObserver(ms=>{if(LANG!=='en')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode);}});
 trObs.observe(document.body,{childList:true,subtree:true,characterData:true});
+{const _cf=window.confirm.bind(window);window.confirm=m=>_cf(LANG==='en'?trText(String(m)):m);}
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';document.querySelectorAll('.langbtn').forEach(b=>b.textContent=LANG==='ar'?'English':'عربي');if(LANG==='en')trNode(document.body);}
 function setLang(l){LANG=l;try{localStorage.setItem('po_lang',l);}catch(e){}location.reload();}
 document.querySelectorAll('.langbtn').forEach(b=>b.onclick=()=>setLang(LANG==='ar'?'en':'ar'));
@@ -1175,7 +1191,8 @@ function changeCode(u,old){
       modal(`<h2>اتغيّر ✓<button class="x">✕</button></h2><div class="banner good"><span style="white-space:pre-line">${esc(msg)}</span></div><div class="acts"><a class="btn ok" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">ابعته واتساب</a></div>`);$('#mbox .x').onclick=closeModal;}
     catch(e){toast('محصلش: '+e.code,1);$('#nsave').disabled=false;}};
 }
-function accountsSheetHTML(){
+function accountsSheetHTML(){const h0=accountsSheetHTML0();if(LANG!=='en')return h0;const d=document.createElement('div');d.innerHTML=h0;const w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))n.nodeValue=trText(n.nodeValue);d.firstElementChild&&d.firstElementChild.setAttribute('dir','ltr');return d.innerHTML;}
+function accountsSheetHTML0(){
   const link=location.origin+location.pathname;
   const rank=u=>u.role==='admin'?0:(u.role==='viewer'?1:2);
   const rows=USERS.filter(u=>u.active).sort((a,b)=>rank(a)-rank(b)||String(a.name).localeCompare(String(b.name),'ar'));
@@ -1196,12 +1213,11 @@ function printAccounts(){
   $('#mbox .x').onclick=closeModal;
   $('#accdl').onclick=async()=>{const b=$('#accdl');b.disabled=true;b.textContent=L('جاري التجهيز…','Preparing…');
     try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
-      const holder=document.createElement('div');holder.style.cssText='position:fixed;left:-10000px;top:0;';holder.innerHTML=accountsSheetHTML();document.body.appendChild(holder);{const w=document.createTreeWalker(holder,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))n.nodeValue=n.nodeValue.replace(/ /g,'\u00a0');}
-      await window.html2pdf().set({margin:8,filename:`tashgheel-pioneer-accounts-${opDay()}.pdf`,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(holder.firstElementChild).save();
-      holder.remove();toast(L('اتنزل ✓','Downloaded ✓'));closeModal();}
+      const holder=document.createElement('div');holder.innerHTML=accountsSheetHTML();{const w=document.createTreeWalker(holder,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))n.nodeValue=n.nodeValue.replace(/ /g,'\u00a0');}
+      await window.html2pdf().set({margin:8,filename:`tashgheel-pioneer-accounts-${opDay()}.pdf`,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,scrollY:0,scrollX:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(holder.innerHTML,'string').save();toast(L('اتنزل ✓','Downloaded ✓'));closeModal();}
     catch(e){toast(L('محصلش التنزيل — جرّب «طباعة» واختار حفظ PDF','Download failed — use Print and choose Save as PDF'),1);b.disabled=false;b.textContent='⬇️ '+L('تنزيل PDF','Download PDF');}};
   $('#accpr').onclick=()=>{const w=window.open('','_blank');if(!w){toast(L('المتصفح منع فتح الصفحة','The browser blocked the page'),1);return;}
-    w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حسابات تشغيل بيونير</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet"><style>body{margin:0}.accsheet{width:auto!important;max-width:780px;margin:auto}@media print{.np{display:none}}</style></head><body><div class="np" style="padding:10px;text-align:center"><button onclick="print()" style="font-size:18px;padding:10px 22px">🖨️ طباعة / حفظ PDF</button></div>${accountsSheetHTML()}<script>setTimeout(()=>print(),900)<\/script></body></html>`);
+    w.document.write(`<!DOCTYPE html><html lang="${LANG}" dir="${LANG==='en'?'ltr':'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${L('حسابات تشغيل بيونير','Pioneer Operations accounts')}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet"><style>body{margin:0}.accsheet{width:auto!important;max-width:780px;margin:auto}@media print{.np{display:none}}</style></head><body><div class="np" style="padding:10px;text-align:center"><button onclick="print()" style="font-size:18px;padding:10px 22px">🖨️ ${L('طباعة / حفظ PDF','Print / Save PDF')}</button></div>${accountsSheetHTML()}<script>setTimeout(()=>print(),900)<\/script></body></html>`);
     w.document.close();closeModal();};
 }
 const UN={'14':'hammam','15':'waleed','16':'mahmoud','17':'ali','18':'attar','19':'tabbal','20':'khaled','21':'mohanad'};
