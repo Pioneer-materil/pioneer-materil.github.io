@@ -375,7 +375,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261212212652';
+const BUILD='20261212213322';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)location.reload();}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
@@ -763,7 +763,7 @@ function render(force){
   if(v==='sup')return renderSup();
   if(v==='lines')return renderLines();
   if(v==='hours')return renderHours();
-  if(v==='more')return renderMore();
+  if(v==='more'){if(force)renderMore();return;}
   if(v==='users'){if(force)renderUsers();return;}
   if(v==='reports')return renderReports();
 }
@@ -1024,7 +1024,7 @@ function renderMore(){
   h+=`<div class="msec"><h3>⚙️ ${L('الإعدادات','Settings')}</h3><div class="menu">
    ${isAdmin()?`<button data-m="users">👥 ${L('إدارة المستخدمين (إضافة / إيقاف / تغيير كود)','Manage users (add / disable / change code)')}</button>`:''}
    <button data-m="hours">⏰ ${L('مواعيد كل المحطات','All station hours')}</button>
-   ${perm!=='granted'&&perm!=='na'?`<button data-m="notif">🔔 ${L('تفعيل الإشعارات على الجهاز ده','Enable notifications on this device')}</button>`:`<div class="note" style="padding:6px 4px">🔔 ${L('الإشعارات شغالة على الجهاز ده','Notifications are on for this device')}</div>`}
+   ${perm==='granted'?`<div class="note" style="padding:6px 4px">🔔 ${L('الإشعارات شغالة على الجهاز ده','Notifications are on for this device')}</div>`:perm==='na'?`<div class="note" style="padding:6px 4px">🔔 ${L('المتصفح ده مش بيدعم الإشعارات — على الآيفون ضيف الصفحة للشاشة الرئيسية الأول وافتحها من الأيقونة.','This browser does not support notifications — on iPhone add the page to the Home Screen first and open it from the icon.')}</div>`:perm==='denied'?`<div class="note" style="padding:6px 4px;color:var(--bad)">🔔 ${L('الإشعارات مقفولة من إعدادات المتصفح للموقع ده — افتحها من إعدادات كروم ← الموقع ← الإشعارات.','Notifications are blocked for this site — allow them in the browser site settings.')}</div>`:`<button data-m="notif">🔔 ${L('تفعيل الإشعارات على الجهاز ده','Enable notifications on this device')}</button>`}
    ${isAdmin()?`<button data-m="backup">💾 ${L('تنزيل نسخة احتياطية من كل البيانات','Download a full data backup')}</button>`:''}
    <button data-m="lang">🌐 ${LANG==='ar'?'English':'عربي'}</button>
    <button data-m="out" style="color:var(--bad)">⎋ ${L('تسجيل خروج','Log out')}</button>
@@ -1081,6 +1081,19 @@ async function makeExtraAccount(role,btn,nm){
       <div class="acts">${role==='viewer'?`<a class="btn ok" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">${L('ابعته واتساب','Send on WhatsApp')}</a>`:''}<button class="btn" id="okx">${L('تمام','OK')}</button></div>`);
     $('#mbox .x').onclick=closeModal;$('#okx').onclick=closeModal;render(true);
   }catch(e){toast(L('محصلش: ','Failed: ')+e.code,1);btn.disabled=false;}
+}
+async function backupAll(){
+  if(!isAdmin())return;toast(L('جاري تجميع البيانات…','Collecting data…'));
+  try{
+    const out={exportedAt:new Date().toISOString(),project:'pioneer-operations'};
+    for(const c of ['orders','exec','days','sup','users','codes','meta','requests']){const s=await getDocs(collection(db,c));out[c]={};s.forEach(x=>{out[c][x.id]=x.data();});}
+    const stamp=opDay();const dl=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();};
+    dl(`tashgheel-pioneer-backup-${stamp}.json`,new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
+    const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;const L2=[['اليوم','المورد','الشركة','المحطة','النوع','مطلوب','اتنفذ','الكسارات','ملحوظة'].map(q).join(',')];
+    for(const id of Object.keys(out.orders).sort()){const o=out.orders[id];const e=out.exec[id]||{};for(const ln of o.lines||[])L2.push([o.dayKey,o.supplier||supName(o.sid),ln.customer,ln.station,ln.mat,ln.qty,(e.done||{})[ln.id]||0,(ln.crushers||[]).join(' / '),ln.note||''].map(q).join(','));}
+    setTimeout(()=>dl(`tashgheel-pioneer-orders-${stamp}.csv`,new Blob(['﻿'+L2.join('\r\n')],{type:'text/csv;charset=utf-8'})),600);
+    toast(L('اتنزلت النسخة ✓ (ملفين)','Backup downloaded ✓ (2 files)'));
+  }catch(e){toast(L('محصلش: ','Failed: ')+(e.code||e.message),1);}
 }
 /* ---------- station hours (all) ---------- */
 function renderHours(){
