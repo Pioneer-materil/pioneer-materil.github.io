@@ -128,14 +128,22 @@ tr.sub td{font-weight:700;color:var(--brand2);background:#fbfcfe}
 .banner .ic{font-size:26px}
 .scard{background:var(--panel);border-radius:16px;padding:14px 16px;margin-bottom:14px;border:2px solid var(--line);border-right:10px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .scard.st-good{border-right-color:var(--good)} .scard.st-bad{border-right-color:var(--bad)}
-.scard .co{font-size:22px;font-weight:800;line-height:1.3}
-.scard .stn{font-size:18px;font-weight:700;color:var(--brand2)}
-.scard .mt{display:inline-block;background:var(--brand);color:#fff;font-size:18px;font-weight:800;border-radius:10px;padding:2px 14px;margin:6px 0}
-.scard .req{font-size:18px;margin:4px 0}
-.scard .req b{font-size:26px;font-variant-numeric:tabular-nums}
-.scard .kz{font-size:15px;color:var(--muted)}
-.scard .dl{font-size:17px;font-weight:800;border-radius:10px;padding:6px 10px;margin:8px 0;background:#fff6e5;color:#8a5a00}
+.scard .co{font-size:27px;font-weight:800;line-height:1.3}
+.scard .stn{font-size:23px;font-weight:800;color:var(--brand2)}
+.scard .mt{display:inline-block;background:var(--brand);color:#fff;font-size:24px;font-weight:800;border-radius:10px;padding:2px 14px;margin:6px 0}
+.scard .req{font-size:22px;font-weight:700;margin:4px 0}
+.scard .req b{font-size:34px;font-variant-numeric:tabular-nums}
+.scard .kz{font-size:20px;color:var(--fg);margin:6px 0}
+.scard .dl{font-size:20px;font-weight:800;border-radius:10px;padding:6px 10px;margin:8px 0;background:#fff6e5;color:#8a5a00}
 .scard .dl.late{background:#fdecea;color:var(--bad)}
+.scard .dl.allday{background:#eaf7ef;color:var(--good)}
+.scard .done .lb{font-size:21px!important}
+.scard .stt{font-size:19px!important}
+.sday .d1{font-size:27px!important}
+.banner{font-size:18px}
+.ackbtn{display:block;width:100%;border:0;border-radius:16px;background:var(--good);color:#fff;font-size:26px;font-weight:800;padding:18px;margin-bottom:14px;box-shadow:0 6px 16px rgba(30,132,73,.35)}
+.ackbtn:disabled{opacity:.6}
+.banner.ack{font-size:20px}
 .scard .ed{display:inline-block;font-size:13px;font-weight:700;color:#fff;background:var(--bad);border-radius:999px;padding:1px 10px;margin-inline-start:6px;vertical-align:middle}
 .scard .done{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;background:#f4f7fb;border-radius:14px;padding:10px 12px;flex-wrap:wrap}
 .scard .done .lb{font-size:18px;font-weight:800}
@@ -402,16 +410,20 @@ async function startSupplier(){
   const id=`${SUP.day}_${sid}`;
   unsubs.push(onSnapshot(doc(db,'days',SUP.day),s=>{SUP.hours=s.exists()?(s.data().hours||{}):{};touched();renderSupplier();},()=>{}));
   if(!SUP.keys.includes(SUP.day)){SUP.loaded=true;touched();renderSupplier();return;}
-  unsubs.push(onSnapshot(doc(db,'orders',id),s=>{SUP.locked=false;SUP.order=s.exists()?s.data():null;SUP.loaded=true;touched();renderSupplier();checkReminder();},
+  unsubs.push(onSnapshot(doc(db,'orders',id),s=>{SUP.locked=false;SUP.order=s.exists()?s.data():null;SUP.loaded=true;touched();renderSupplier();checkReminder();markSeen();},
     async err=>{ if(err.code==='permission-denied'){SUP.locked=true;SUP.loaded=true;renderSupplier();sendRequest();} }));
-  unsubs.push(onSnapshot(doc(db,'exec',id),s=>{if(!SUP.dirty)SUP.exec=s.exists()?s.data():null;touched();renderSupplier();},()=>{}));
+  unsubs.push(onSnapshot(doc(db,'exec',id),s=>{if(!SUP.dirty)SUP.exec=s.exists()?s.data():null;SUP.execLoaded=true;touched();renderSupplier();markSeen();},()=>{SUP.execLoaded=true;}));
 }
 async function sendRequest(){
   if(SUP.reqSent)return;SUP.reqSent=true;
   try{await setDoc(doc(db,'requests',ME.sid),{sid:ME.sid,name:ME.name||ME.username,dayKey:SUP.day,at:serverTimestamp()});}catch(e){SUP.reqSent=false;}
 }
+function orderVer(o){let v=(o&&o.createdAt)||0;for(const l of (o&&o.lines)||[])v=Math.max(v,l.addedAt||0,l.editedAt||0);return v;}
+async function markExec(extra){try{await setDoc(doc(db,'exec',`${SUP.day}_${ME.sid}`),{dayKey:SUP.day,dayNum:dnum(SUP.day),sid:ME.sid,...extra},{merge:true});SUP.exec={...(SUP.exec||{}),...extra};return true;}catch(e){return false;}}
 function supDone(lid){return (SUP.exec&&SUP.exec.done&&SUP.exec.done[lid])||0;}
 function supTotal(){return Object.values((SUP.exec&&SUP.exec.done)||{}).reduce((a,b)=>a+(+b||0),0);}
+let seenBusy=false;
+async function markSeen(){const o=SUP.order;if(!o||SUP.locked||seenBusy||opDay()!==SUP.day||!(o.lines||[]).length)return;const v=orderVer(o);const e=SUP.exec||{};if((e.seenAt||0)>=v)return;seenBusy=true;await markExec({seenAt:Date.now()});seenBusy=false;}
 function checkReminder(){
   if(!SUP.order||SUP.locked)return;
   const c=cairo(),tq=SUP.order.totalQty||0;
@@ -433,6 +445,11 @@ function renderSupplier(){
   const o=SUP.order;
   if(!o||!(o.lines||[]).length){$('#main').innerHTML=h+`<div class="banner info"><span class="ic">⏳</span><span>مفيش أوردر لسه النهارده</span></div><div class="note" style="text-align:center">الصفحة بتتحدّث لوحدها أول ما الأوردر يتكتب.</div>`;return;}
   const tq=o.totalQty||0, td=supTotal();
+  const ver=orderVer(o), ex=SUP.exec||{}, editable0=opDay()===k;
+  if(editable0){
+    if((ex.ackAt||0)>=ver)h+=`<div class="banner good ack"><span class="ic">✅</span><span>إنت استلمت الأوردر الساعة ${esc(clock(ex.ackAt))}</span></div>`;
+    else h+=`${ex.ackAt?`<div class="banner bad"><span class="ic">⚠️</span><span>الأوردر اتعدّل بعد ما استلمته — راجعه ودوس استلمت تاني</span></div>`:''}<button class="ackbtn" id="ackbtn">✅ استلمت الأوردر</button>`;
+  }
   if(tq>0&&td===0&&c.h>=REMIND_FROM&&c.h<DAY_START)h+=`<div class="banner warn"><span class="ic">⚠️</span><span>متنساش تسجّل النقلات اللي نفّذتها قبل الساعة 8 الصبح</span></div>`;
   h+=`<div class="banner ${td>=tq?'good':'info'}"><span class="ic">🚚</span><span>المطلوب <b class="n">${tq}</b> عربية — نفّذت <b class="n">${td}</b></span></div>`;
   const editable=opDay()===k;
@@ -447,8 +464,8 @@ function renderSupplier(){
       <div class="stn">📍 ${esc(ln.station)}</div>
       <div class="mt">${esc(ln.mat)}</div>
       <div class="req">المطلوب: <b class="n">${ln.qty}</b> عربية</div>
-      ${(ln.crushers||[]).length?`<div class="kz">التحميل من: <b>${esc(ln.crushers.join(' أو '))}</b></div>`:''}
-      ${hr.t?`<div class="dl ${late?'late':''}">⏰ آخر تحميل الساعة ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:(hr.note?`<div class="dl">⏰ ${esc(hr.note)}</div>`:'')}
+      <div class="kz">🏔️ التحميل من: <b>${(ln.crushers||[]).length?esc(ln.crushers.join(' أو ')):'أي كسارة'}</b></div>
+      ${hr.t?`<div class="dl ${late?'late':''}">⏰ آخر تحميل الساعة ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:`<div class="dl allday">⏰ المحطة شغالة 24 ساعة</div>`}
       <div class="done"><span class="lb">نفّذت كام؟</span>
         <div class="big"><button class="minus" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''}>−</button><span class="v">${d}</span><button data-l="${ln.id}" data-d="1" ${!editable?'disabled':''}>+</button></div></div>
       <div class="stt" style="color:var(--${st==='warn'?'warn':st})">${stt}</div>
@@ -458,6 +475,7 @@ function renderSupplier(){
   if(!editable)h+=`<div class="note" style="text-align:center">اليوم ده قفل، مينفعش تعدّل فيه.</div>`;
   $('#main').innerHTML=h;
   $('#main').querySelectorAll('.big button').forEach(b=>b.onclick=()=>bump(b.dataset.l,+b.dataset.d));
+  const ab=$('#ackbtn');if(ab)ab.onclick=async()=>{ab.disabled=true;ab.textContent='جاري…';const ok=await markExec({ackAt:Date.now(),seenAt:Date.now()});if(ok){beep();toast('تمام ✓ الإدارة عرفت إنك استلمت');}else toast('محصلش — اتأكد من النت وجرّب تاني',1);renderSupplier();};
 }
 let saveT;
 function bump(lid,dl){
@@ -468,7 +486,7 @@ function bump(lid,dl){
 }
 async function saveExec(){
   const done=(SUP.exec&&SUP.exec.done)||{};const total=Object.values(done).reduce((a,b)=>a+(+b||0),0);
-  try{await setDoc(doc(db,'exec',`${SUP.day}_${ME.sid}`),{dayKey:SUP.day,dayNum:dnum(SUP.day),sid:ME.sid,done,total,updatedAt:serverTimestamp()});SUP.saving='ok';SUP.dirty=false;}
+  try{await setDoc(doc(db,'exec',`${SUP.day}_${ME.sid}`),{dayKey:SUP.day,dayNum:dnum(SUP.day),sid:ME.sid,done,total,updatedAt:serverTimestamp()},{merge:true});SUP.saving='ok';SUP.dirty=false;}
   catch(e){SUP.saving=null;SUP.dirty=false;toast('محصلش حفظ — اتأكد من النت وجرّب تاني',1);}
   renderSupplier();setTimeout(()=>{if(SUP.saving==='ok'){SUP.saving=null;const s=$('#saved');if(s)s.textContent='';}},2500);
 }
@@ -604,6 +622,11 @@ function hourSheet(stid,label){
 /* ---------- home ---------- */
 function linesOf(sid,prev){const o=(prev?S.prevOrders:S.orders)[sid];return ((o&&o.lines)||[]).map(ln=>({...ln,sid,d:execDone(sid,ln.id,prev)}));}
 function allLines(){const R=[];for(const s of NAMES.suppliers||[]){if(S.filters.s&&s.id!==S.filters.s)continue;for(const ln of linesOf(s.id))if(passF(ln,ln.d))R.push({...ln,sname:s.name});}return R;}
+function ackChip(sid){const o=S.orders[sid];if(!o||!(o.lines||[]).length)return '';const e=S.exec[sid]||{};const v=orderVer(o);
+  if((e.ackAt||0)>=v)return `<span class="chip c-good">✅ استلم ${esc(clock(e.ackAt))}</span>`;
+  if(e.ackAt)return '<span class="chip c-warn">اتعدّل بعد ما استلم</span>';
+  if((e.seenAt||0)>=v)return `<span class="chip c-warn">👁️ شاف ${esc(clock(e.seenAt))} — لسه مأكدش</span>`;
+  return '<span class="chip c-mut">لسه ماشافش الأوردر</span>';}
 function sums(L){let q=0,d=0,sh=0,ov=0;for(const l of L){q+=l.qty;d+=l.d;if(l.d<l.qty)sh+=l.qty-l.d;else ov+=l.d-l.qty;}return {q,d,sh,ov};}
 function summaryCard(t){return `<div class="sum"><button data-sx=""><b class="n">${t.q}</b><span>مطلوب</span></button><button data-sx="done" class="g"><b class="n">${t.d}</b><span>اتنفذ</span></button><button data-sx="short" class="r"><b class="n">${t.sh}</b><span>وقع</span></button><button data-sx="over" class="o"><b class="n">${t.ov}</b><span>زيادة</span></button></div>`;}
 function bindSummary(){$('#main').querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{S.filters.x=b.dataset.sx;go('lines');});}
@@ -624,7 +647,7 @@ function renderHome(){
     const lockNeeded=needsApproval(S.prevOrders[s.id],S.prevExec[s.id])||!!S.requests[s.id];
     if(fCount()&&!my.length&&!lockNeeded)continue;
     let cls='none';if(t.q){cls=t.d>=t.q?'good':(t.d===0?'bad':'warn');}
-    const chips=[];if(lockNeeded)chips.push('<span class="chip c-bad">🔒 مستني موافقة</span>');
+    const chips=[];if(lockNeeded)chips.push('<span class="chip c-bad">🔒 مستني موافقة</span>');if(S.day===opDay())chips.push(ackChip(s.id));
     if(o&&(o.totalQty||0)>0&&!(e&&e.total))chips.push('<span class="chip c-warn">مسجّلش</span>');
     h+=`<button class="srow st-${cls}" data-sup="${s.id}"><span class="sn">${esc(s.name)} ${chips.join('')}</span>
       <span class="sbar"><i style="width:${t.q?Math.min(100,t.d/t.q*100):0}%"></i></span>
@@ -668,6 +691,7 @@ function renderSup(){
   const pv=S.prevOrders[sid];
   if(S.requests[sid]||needsApproval(pv,S.prevExec[sid]))h+=`<div class="board"><ul class="ins">${alertLi({lv:'bad',sid:null,key:S.requests[sid]?null:pv&&pv.dayKey,text:`أوردر ${esc(arDay(S.day))} مقفول عليه — ساب الأوردر اللي قبله صفر`}).replace('data-ap="null"',`data-ap="${sid}"`)}</ul></div>`;
   if(o&&o.approved)h+=`<div class="note">✓ اتوافق عليه (${esc(o.approvedBy||'')})</div>`;
+  if(S.day===opDay()&&o)h+=`<div style="margin-bottom:10px">${ackChip(sid)}</div>`;
   h+=filterBar()+summaryCard(T);
   if(isAdmin())h+=`<div class="bar"><button class="btn pri" id="addln">＋ أوردر</button><button class="btn" id="copyprev">نسخ آخر أوردر</button></div>`;
   if(!L.length)h+=`<div class="empty">مفيش أوردر${fCount()?' بالفلتر ده':' لليوم ده'}</div>`;
@@ -691,7 +715,7 @@ async function adminExec(sid,lid,dl){
   const id=`${S.day}_${sid}`;const e=S.exec[sid]||{done:{}};const done={...(e.done||{})};done[lid]=Math.max(0,(done[lid]||0)+dl);
   const total=Object.values(done).reduce((a,b)=>a+(+b||0),0);
   S.exec[sid]={...e,done,total};render(true);
-  try{await setDoc(doc(db,'exec',id),{dayKey:S.day,dayNum:dnum(S.day),sid,done,total,updatedAt:serverTimestamp(),by:ME.username});}catch(err){toast('محصلش حفظ: '+err.code,1);}
+  try{await setDoc(doc(db,'exec',id),{dayKey:S.day,dayNum:dnum(S.day),sid,done,total,updatedAt:serverTimestamp(),by:ME.username},{merge:true});}catch(err){toast('محصلش حفظ: '+err.code,1);}
 }
 async function saveOrder(sid,lines,quiet){
   const D=S.day, id=`${D}_${sid}`, old=S.orders[sid];
