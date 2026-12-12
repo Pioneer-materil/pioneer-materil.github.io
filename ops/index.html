@@ -6,8 +6,11 @@
 <meta name="theme-color" content="#16324f">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="تشغيل بيونير">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>تشغيل بيونير</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -20,6 +23,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .n{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 .top{background:var(--brand);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.15);flex-wrap:wrap}
 .logo{font-weight:700;font-size:19px;background:none;border:0;color:#fff;padding:0;display:flex;align-items:center;gap:8px}
+.hlogo{display:inline-flex;align-items:center;background:#fff;border-radius:9px;padding:2px 8px;height:40px}
+.hlogo svg{height:36px;width:auto;display:block}
 .logo .mark{display:inline-grid;place-items:center;background:linear-gradient(180deg,#2f7fd6,#13427e);border-radius:8px;padding:3px 5px}
 .who{font-size:12.5px;background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .crumb{opacity:.85;font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -128,8 +133,8 @@ tr.sub td{font-weight:700;color:var(--brand2);background:#fbfcfe}
 .banner .ic{font-size:26px}
 .scard{background:var(--panel);border-radius:16px;padding:14px 16px;margin-bottom:14px;border:2px solid var(--line);border-right:10px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .scard.st-good{border-right-color:var(--good)} .scard.st-bad{border-right-color:var(--bad)}
-.scard .co{font-size:27px;font-weight:800;line-height:1.3}
-.scard .stn{font-size:23px;font-weight:800;color:var(--brand2)}
+.scard .co{font-size:30px;font-weight:800;line-height:1.3}
+.scard .stn{font-size:27px;font-weight:800;color:var(--brand2)}
 .scard .mt{display:inline-block;background:var(--brand);color:#fff;font-size:24px;font-weight:800;border-radius:10px;padding:2px 14px;margin:6px 0}
 .scard .req{font-size:22px;font-weight:700;margin:4px 0}
 .scard .req b{font-size:34px;font-variant-numeric:tabular-nums}
@@ -145,6 +150,12 @@ tr.sub td{font-weight:700;color:var(--brand2);background:#fbfcfe}
 .ackbtn:disabled{opacity:.6}
 .banner.ack{font-size:20px}
 .snote{font-size:27px;line-height:1.4;font-weight:800;background:#fff3cd;color:#7a5300;border-radius:10px;padding:6px 10px;margin:6px 0}
+.mtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0}
+.mtile{background:var(--brand);color:#fff;border-radius:16px;padding:10px 6px;text-align:center;box-shadow:0 4px 10px rgba(22,50,79,.2)}
+.mtile .mtn{font-size:26px;font-weight:800;line-height:1.2}
+.mtile .mtq{font-size:56px;font-weight:800;line-height:1;margin:4px 0;color:var(--accent)}
+.mtile .mtl{font-size:18px;font-weight:700;opacity:.9}
+.scard .dl.big{font-size:24px;text-align:center;padding:10px}
 .oneline{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:21px;font-weight:700;background:#eaf1fb;border-radius:12px;padding:8px 12px;margin:8px 0;line-height:1.6}
 .oneline span{white-space:nowrap} .oneline b{font-weight:800;color:var(--brand)} .oneline b.n{font-size:28px} .oneline i{font-style:normal;color:var(--muted);margin:0 8px}
 .oneline.sm{display:inline-flex;font-size:15px;padding:5px 10px;margin:4px 0} .oneline.sm b.n{font-size:18px}
@@ -237,7 +248,7 @@ main{padding-bottom:96px}
  .top{gap:6px 8px;padding:8px 10px}
  .top .crumb{display:none}
  .upd{font-size:11px;order:9;width:100%;text-align:center}
- .logo > span:not(.mark){display:none}
+ .logo > span:not(.hlogo){display:none}
  .kpis{grid-template-columns:1fr 1fr}
  .kpi .val{font-size:22px}
  table{font-size:12.5px} th,td{padding:6px 7px}
@@ -269,7 +280,31 @@ main{padding-bottom:96px}
 <div id="app" hidden>
   <header class="top">
     <button class="topback" id="backbtn" type="button" hidden>→ رجوع</button>
-    <button class="logo" id="home" type="button"><span class="mark"><svg viewBox="100 8 146 104" width="34" height="26" aria-hidden="true"><g fill="#fff"><rect x="118" y="58" width="16" height="52" rx="1.5"/><rect x="137" y="36" width="20" height="74" rx="1.5"/><polygon points="160,110 160,22 172,10 184,22 184,110"/><rect x="187" y="30" width="20" height="80" rx="1.5"/><rect x="210" y="48" width="16" height="62" rx="1.5"/><rect x="229" y="66" width="13" height="44" rx="1.5"/><rect x="104" y="74" width="11" height="36" rx="1.5"/></g></svg></span><span>تشغيل بيونير</span></button>
+    <button class="logo" id="home" type="button"><span class="hlogo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="55 2 250 170" role="img" aria-label="Pioneer" >
+  <defs>
+    <linearGradient id="hg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7fd6"/><stop offset="1" stop-color="#13427e"/></linearGradient>
+    <linearGradient id="hg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8a33d"/><stop offset="1" stop-color="#f2c26b"/></linearGradient>
+  </defs>
+  <g fill="url(#hg1)">
+    <rect x="118" y="58" width="16" height="52" rx="1.5"/>
+    <rect x="137" y="36" width="20" height="74" rx="1.5"/>
+    <polygon points="160,110 160,22 172,10 184,22 184,110"/>
+    <rect x="187" y="30" width="20" height="80" rx="1.5"/>
+    <rect x="210" y="48" width="16" height="62" rx="1.5"/>
+    <rect x="229" y="66" width="13" height="44" rx="1.5"/>
+    <rect x="104" y="74" width="11" height="36" rx="1.5"/>
+  </g>
+  <g fill="#ffffff" opacity=".55">
+    <rect x="142" y="44" width="3" height="56"/><rect x="149" y="44" width="3" height="56"/>
+    <rect x="166" y="28" width="3" height="72"/><rect x="175" y="28" width="3" height="72"/>
+    <rect x="192" y="38" width="3" height="62"/><rect x="199" y="38" width="3" height="62"/>
+    <rect x="215" y="56" width="3" height="46"/>
+  </g>
+  <path d="M70 122 Q180 88 292 122 Q180 104 70 122 Z" fill="url(#hg2)"/>
+  <text x="180" y="160" text-anchor="middle" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-size="40" font-weight="700" fill="#1d3557" letter-spacing="1">Pioneer</text>
+  
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozMTAzNGI2ZC02MDJiLTQ0NjYtYWQ3NC03ZjIwZjZjNGE0ZmUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJMdUiGRM+2UGViwtU7AjisAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozMWEyZmE0NS1hZTQwLTRmYTEtOWMyNi1mMzlkZjZkZmUyY2VscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNopysVdpF12ii739nZwZSvzQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggX74V9uhS/Pp0pngklW3Idu7V8Tz+NTsQTjPwTWOnuB+kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaHfdEHl+f1pl9PTWyYZ3iowAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIIuP00AD62xNuQsF9fqngzr8Mhx40DQhy6b63AAWS4uWZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQb3Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjMxMDM0YjZkLTYwMmItNDQ2Ni1hZDc0LTdmMjBmNmM0YTRmZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmRjODJmODg1LWJhM2YtNGMyMy1iMzViLTRjMjg2ZDg1ZmFhZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBfvhX26FL8+nSmeCSVbch27tXxPP41OxBOM/BNY6e4H6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggb/lSumIB+srgsutUKEmmr/iVlCz1xc8BeFNcbcGq9lyiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg5UcaGzxSfi0bJ8Q9WOFwsumqY7SUEyDnGQDa/+YjX/N0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQFdYwRMM/w+IRYp9biT/vlxx4nZajFuC7CJvSemRHnx5u4IYPN6ebHmNYKAuU7Scadl6Izzx2GoyoFTVgfmx7a4=</c2pa:manifest></metadata></svg>
+</span><span>تشغيل بيونير</span></button>
     <span class="who" id="who"></span>
     <div class="crumb" id="crumb"></div>
     <div class="upd" id="upd"></div>
@@ -324,7 +359,7 @@ const rid=()=>Math.random().toString(36).slice(2,10);
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=660},180);setTimeout(()=>{o.stop();a.close()},380);}catch(e){} if(navigator.vibrate)navigator.vibrate([200,100,200]);}
 let swReg=null;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});}
-async function sysNotify(title,body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;if(swReg)await swReg.showNotification(title,{body,tag,icon:'icon-192.png',badge:'icon-192.png',renotify:true,dir:'rtl',lang:'ar'});else new Notification(title,{body,tag,icon:'icon-192.png'});}catch(e){}}
+async function sysNotify(title,body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;if(swReg)await swReg.showNotification(title,{body,tag,icon:'icon-192.png',badge:'favicon.png',renotify:true,dir:'rtl',lang:'ar'});else new Notification(title,{body,tag,icon:'icon-192.png'});}catch(e){}}
 async function askNotify(){if(!('Notification' in window)){toast('المتصفح ده مش بيدعم الإشعارات',1);return;}const r=await Notification.requestPermission();toast(r==='granted'?'الإشعارات اشتغلت ✓':'الإشعارات مقفولة من المتصفح',r!=='granted');renderBell();}
 function notifiedOnce(tag){const k='pn_'+tag;try{if(localStorage.getItem(k))return true;localStorage.setItem(k,'1');}catch(e){}return false;}
 
@@ -481,12 +516,13 @@ function renderSupplier(){
     const gst=gd>=gq?'good':(late?'bad':'warn');
     const eds=g.L.map(ln=>ln.editedAt&&(!o.createdAt||ln.editedAt>o.createdAt+60e3)?ln.editedAt:(ln.addedAt&&o.createdAt&&ln.addedAt>o.createdAt+60e3?ln.addedAt:0));const edT=Math.max(...eds,0);
     h+=`<div class="scard st-${gst}">
-      <div class="co">${esc(g.c)}${edT?`<span class="ed">اتعدّل ${esc(clock(edT))}</span>`:''}</div>
+      ${edT?`<div style="text-align:left"><span class="ed">اتعدّل ${esc(clock(edT))}</span></div>`:''}
+      <div class="co">🏭 ${esc(g.c)}</div>
       <div class="stn">📍 ${esc(g.st)}</div>
+      ${hr.t?`<div class="dl big ${late?'late':''}">⏰ آخر تحميل: ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:`<div class="dl big allday">⏰ المحطة شغالة 24 ساعة</div>`}
+      <div class="mtiles">${g.L.map(ln=>`<div class="mtile"><div class="mtn">${esc(ln.mat)}</div><div class="mtq n">${ln.qty}</div><div class="mtl">نقلة</div></div>`).join('')}</div>
       ${g.note?`<div class="snote">📝 ${esc(g.note)}</div>`:''}
-      <div class="oneline">${g.L.map(ln=>`<span><b>${esc(ln.mat)}</b> عدد <b class="n">${ln.qty}</b> نقلات</span>`).join('<i>·</i>')}</div>
       ${sameKz?`<div class="kz">🏔️ التحميل من: <b>${kzs[0]?esc(kzs[0]):'أي كسارة'}</b></div>`:`<div class="kz">🏔️ ${g.L.map(ln=>`${esc(ln.mat)}: <b>${(ln.crushers||[]).length?esc(ln.crushers.join(' أو ')):'أي كسارة'}</b>`).join(' — ')}</div>`}
-      ${hr.t?`<div class="dl ${late?'late':''}">⏰ آخر تحميل الساعة ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:`<div class="dl allday">⏰ المحطة شغالة 24 ساعة</div>`}
       <div class="done2"><div class="lb">نفّذت كام؟</div>`;
     for(const ln of g.L){
       const d=supDone(ln.id);
