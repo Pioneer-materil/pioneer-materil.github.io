@@ -144,6 +144,11 @@ tr.sub td{font-weight:700;color:var(--brand2);background:#fbfcfe}
 .ackbtn{display:block;width:100%;border:0;border-radius:16px;background:var(--good);color:#fff;font-size:26px;font-weight:800;padding:18px;margin-bottom:14px;box-shadow:0 6px 16px rgba(30,132,73,.35)}
 .ackbtn:disabled{opacity:.6}
 .banner.ack{font-size:20px}
+.snote{font-size:21px;font-weight:800;background:#fff3cd;color:#7a5300;border-radius:10px;padding:6px 10px;margin:6px 0}
+.mline{border-top:2px dashed var(--line);margin-top:12px;padding-top:10px}
+.mline .mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mline .mt{margin:0}
+.ol1 .nt,.lrow .nt{display:inline-block;background:#fff3cd;color:#7a5300;border-radius:6px;padding:0 6px;font-size:12.5px;font-weight:700}
 .scard .ed{display:inline-block;font-size:13px;font-weight:700;color:#fff;background:var(--bad);border-radius:999px;padding:1px 10px;margin-inline-start:6px;vertical-align:middle}
 .scard .done{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;background:#f4f7fb;border-radius:14px;padding:10px 12px;flex-wrap:wrap}
 .scard .done .lb{font-size:18px;font-weight:800}
@@ -453,23 +458,32 @@ function renderSupplier(){
   if(tq>0&&td===0&&c.h>=REMIND_FROM&&c.h<DAY_START)h+=`<div class="banner warn"><span class="ic">⚠️</span><span>متنساش تسجّل النقلات اللي نفّذتها قبل الساعة 8 الصبح</span></div>`;
   h+=`<div class="banner ${td>=tq?'good':'info'}"><span class="ic">🚚</span><span>المطلوب <b class="n">${tq}</b> عربية — نفّذت <b class="n">${td}</b></span></div>`;
   const editable=opDay()===k;
-  for(const ln of o.lines){
-    const d=supDone(ln.id), hr=SUP.hours[ln.stid]||{}, late=deadlinePassed(k,hr.t);
-    let st='warn',stt='⏳ لسه';
-    if(d>=ln.qty){st='good';stt=d>ln.qty?`✅ خلص (+${d-ln.qty} زيادة)`:'✅ خلص';}
-    else if(late){st='bad';stt=`❌ الميعاد فات — ناقص ${ln.qty-d}`;}
-    const ed=ln.editedAt&&(!o.createdAt||ln.editedAt>o.createdAt+60e3)?`<span class="ed">اتعدّل ${esc(clock(ln.editedAt))}</span>`:(ln.addedAt&&o.createdAt&&ln.addedAt>o.createdAt+60e3?`<span class="ed">جديد ${esc(clock(ln.addedAt))}</span>`:'');
-    h+=`<div class="scard st-${st}">
-      <div class="co">${esc(ln.customer)}${ed}</div>
-      <div class="stn">📍 ${esc(ln.station)}</div>
-      <div class="mt">${esc(ln.mat)}</div>
-      <div class="req">المطلوب: <b class="n">${ln.qty}</b> عربية</div>
-      <div class="kz">🏔️ التحميل من: <b>${(ln.crushers||[]).length?esc(ln.crushers.join(' أو ')):'أي كسارة'}</b></div>
-      ${hr.t?`<div class="dl ${late?'late':''}">⏰ آخر تحميل الساعة ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:`<div class="dl allday">⏰ المحطة شغالة 24 ساعة</div>`}
-      <div class="done"><span class="lb">نفّذت كام؟</span>
-        <div class="big"><button class="minus" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''}>−</button><span class="v">${d}</span><button data-l="${ln.id}" data-d="1" ${!editable?'disabled':''}>+</button></div></div>
-      <div class="stt" style="color:var(--${st==='warn'?'warn':st})">${stt}</div>
-    </div>`;
+  const groups=[];const gi={};
+  for(const ln of o.lines){const key=ln.cid+'|'+ln.stid+'|'+(ln.note||'');if(!(key in gi)){gi[key]=groups.length;groups.push({c:ln.customer,st:ln.station,stid:ln.stid,note:ln.note||'',L:[]});}groups[gi[key]].L.push(ln);}
+  for(const g of groups){
+    const hr=SUP.hours[g.stid]||{}, late=deadlinePassed(k,hr.t);
+    const kzs=g.L.map(l=>(l.crushers||[]).join(' أو '));const sameKz=kzs.every(x=>x===kzs[0]);
+    let gq=0,gd=0;for(const ln of g.L){gq+=ln.qty;gd+=supDone(ln.id);}
+    const gst=gd>=gq?'good':(late?'bad':'warn');
+    h+=`<div class="scard st-${gst}">
+      <div class="co">${esc(g.c)}</div>
+      <div class="stn">📍 ${esc(g.st)}</div>
+      ${g.note?`<div class="snote">📝 ${esc(g.note)}</div>`:''}
+      ${sameKz?`<div class="kz">🏔️ التحميل من: <b>${kzs[0]?esc(kzs[0]):'أي كسارة'}</b></div>`:''}
+      ${hr.t?`<div class="dl ${late?'late':''}">⏰ آخر تحميل الساعة ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:`<div class="dl allday">⏰ المحطة شغالة 24 ساعة</div>`}`;
+    for(const ln of g.L){
+      const d=supDone(ln.id);
+      let st='warn',stt='⏳ لسه';
+      if(d>=ln.qty){st='good';stt=d>ln.qty?`✅ خلص (+${d-ln.qty} زيادة)`:'✅ خلص';}
+      else if(late){st='bad';stt=`❌ الميعاد فات — ناقص ${ln.qty-d}`;}
+      const ed=ln.editedAt&&(!o.createdAt||ln.editedAt>o.createdAt+60e3)?`<span class="ed">اتعدّل ${esc(clock(ln.editedAt))}</span>`:(ln.addedAt&&o.createdAt&&ln.addedAt>o.createdAt+60e3?`<span class="ed">جديد ${esc(clock(ln.addedAt))}</span>`:'');
+      h+=`<div class="mline"><div class="mhead"><span class="mt">${esc(ln.mat)}</span><span class="req">المطلوب <b class="n">${ln.qty}</b> عربية</span>${ed}</div>
+        ${!sameKz?`<div class="kz">🏔️ التحميل من: <b>${(ln.crushers||[]).length?esc(ln.crushers.join(' أو ')):'أي كسارة'}</b></div>`:''}
+        <div class="done"><span class="lb">نفّذت كام؟</span>
+          <div class="big"><button class="minus" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''}>−</button><span class="v">${d}</span><button data-l="${ln.id}" data-d="1" ${!editable?'disabled':''}>+</button></div></div>
+        <div class="stt" style="color:var(--${st==='warn'?'warn':st})">${stt}</div></div>`;
+    }
+    h+=`</div>`;
   }
   h+=`<div class="saved" id="saved">${SUP.saving==='ok'?'✓ اتحفظ':SUP.saving==='busy'?'جاري الحفظ…':''}</div>`;
   if(!editable)h+=`<div class="note" style="text-align:center">اليوم ده قفل، مينفعش تعدّل فيه.</div>`;
@@ -673,7 +687,7 @@ function renderLines(){
     for(const stid in C.st){const S1=C.st[stid];const hr=S.hours[stid];
       h+=`<div class="sthead"><span>📍 ${esc(S1.name)}</span><button class="hchip ${hr&&hr.t?'set':''}" data-hr="${stid}" data-hl="${esc(cn+' — '+S1.name)}">⏰ ${esc(hrText(hr))}</button></div>`;
       for(const l of S1.L){const cls=l.d>=l.qty?'good':(deadlinePassed(S.day,(hr||{}).t)||l.d===0?'bad':'warn');
-        h+=`<button class="lrow st-${cls}" data-sup="${l.sid}"><span class="lm">${esc(l.mat)}</span><span class="ls">${esc(l.sname)}${(l.crushers||[]).length?`<small>${esc(l.crushers.join('، '))}</small>`:''}</span><span class="lq"><b class="n">${l.d}</b> <small class="mut">من</small> <span class="n">${l.qty}</span></span></button>`;}
+        h+=`<button class="lrow st-${cls}" data-sup="${l.sid}"><span class="lm">${esc(l.mat)}</span><span class="ls">${esc(l.sname)}${l.note?` <span class="nt">📝 ${esc(l.note)}</span>`:''}${(l.crushers||[]).length?`<small>${esc(l.crushers.join('، '))}</small>`:''}</span><span class="lq"><b class="n">${l.d}</b> <small class="mut">من</small> <span class="n">${l.qty}</span></span></button>`;}
     }
     h+=`</div>`;
   }
@@ -695,9 +709,10 @@ function renderSup(){
   h+=filterBar()+summaryCard(T);
   if(isAdmin())h+=`<div class="bar"><button class="btn pri" id="addln">＋ أوردر</button><button class="btn" id="copyprev">نسخ آخر أوردر</button></div>`;
   if(!L.length)h+=`<div class="empty">مفيش أوردر${fCount()?' بالفلتر ده':' لليوم ده'}</div>`;
+  L.sort((a,b)=>a.customer.localeCompare(b.customer,'ar')||a.station.localeCompare(b.station,'ar')||(a.note||'').localeCompare(b.note||'')||a.mat.localeCompare(b.mat,'ar'));
   for(const ln of L){
     const hr=S.hours[ln.stid];const cls=ln.d>=ln.qty?'good':(deadlinePassed(S.day,(hr||{}).t)||ln.d===0?'bad':'warn');
-    h+=`<div class="oline st-${cls}"><div class="ol1"><b>${esc(ln.customer)}</b> · ${esc(ln.station)} <span class="chip">${esc(ln.mat)}</span></div>
+    h+=`<div class="oline st-${cls}"><div class="ol1"><b>${esc(ln.customer)}</b> · ${esc(ln.station)} <span class="chip">${esc(ln.mat)}</span>${ln.note?` <span class="nt">📝 ${esc(ln.note)}</span>`:''}</div>
       <div class="ol2">${(ln.crushers||[]).length?'🏔️ '+esc(ln.crushers.join('، ')):''} <button class="hchip ${hr&&hr.t?'set':''}" data-hr="${ln.stid}" data-hl="${esc(ln.customer+' — '+ln.station)}">⏰ ${esc(hrText(hr))}</button>${ln.editedAt?` <small class="mut">اتعدّل ${esc(clock(ln.editedAt))}</small>`:''}</div>
       <div class="ol3"><span>مطلوب <b class="n">${ln.qty}</b></span>
        <span class="cnt">اتنفذ ${isAdmin()?`<button data-ex="${ln.id}" data-d="-1">−</button><span class="v">${ln.d}</span><button data-ex="${ln.id}" data-d="1">+</button>`:`<b class="n">${ln.d}</b>`}</span>
@@ -751,7 +766,7 @@ async function copyAll(){
 function orderSheet(sid0){
   if(!isAdmin())return;
   const cus=NAMES.customers||[];if(!cus.length){toast('لسه الأسماء متنقلتش من بيونير',1);return;}
-  const W={sid:sid0||S.filters.s||null,c:null,st:null,q:{},kz:[],h:null,added:0};
+  const W={sid:sid0||S.filters.s||null,c:null,st:null,q:{},kz:[],h:null,note:'',added:0};
   const draw=()=>{
     if(W.c&&W.c.stations.length===1)W.st=W.c.stations[0];
     const curH=W.st?((S.hours[W.st.id]||{}).t||''):'';const hsel=W.h!==null?W.h:curH;
@@ -763,7 +778,8 @@ function orderSheet(sid0){
      ${W.c?`<h4>3. المحطة</h4><div class="pick sm">${W.c.stations.map(s=>`<button data-t="${s.id}" class="${W.st&&W.st.id===s.id?'on':''}">${esc(s.short)}</button>`).join('')}</div>`:''}
      ${W.st?`<h4>4. عدد العربيات</h4><div>${(NAMES.materials||[]).map(m=>`<div class="matrow"><b>${esc(m.name)}</b><span class="cnt"><button data-m="${esc(m.name)}" data-d="-1">−</button><span class="v">${W.q[m.name]||0}</span><button data-m="${esc(m.name)}" data-d="1">+</button></span></div>`).join('')}</div>
       <h4>5. المحطة شغالة لحد إمتى النهارده؟</h4><div class="pick sm">${HOUR_PRESETS.map(([t,l])=>`<button data-h="${t}" class="${hsel===t?'on':''}">${l}</button>`).join('')}<input type="time" id="hcus" value="${HOUR_PRESETS.some(p=>p[0]===hsel)?'':esc(hsel)}" title="ميعاد تاني"></div>
-      <h4>6. الكسارات (اختياري)</h4><div class="pick sm">${(NAMES.crushers||[]).map(k=>`<button data-k="${esc(k.name)}" class="${W.kz.includes(k.name)?'on':''}">${esc(k.name)}</button>`).join('')}</div>`:''}
+      <h4>6. الكسارات (اختياري)</h4><div class="pick sm">${(NAMES.crushers||[]).map(k=>`<button data-k="${esc(k.name)}" class="${W.kz.includes(k.name)?'on':''}">${esc(k.name)}</button>`).join('')}</div>
+      <h4>7. ملحوظة (اختياري)</h4><input type="text" id="wnote" value="${esc(W.note)}" placeholder="مثلاً: المحطة رقم 2 / ورا البوابة" style="width:100%;font-size:16px;padding:10px">`:''}
      <div class="acts sticky"><button class="btn" id="wdone">${W.added?'خلصت':'إلغاء'}</button><button class="btn pri" id="wsave" ${W.sid&&W.st&&tq?'':'disabled'}>حفظ${tq?` (${tq} عربية)`:''}</button></div>`);
     const mb=$('#mbox');
     mb.querySelector('.x').onclick=closeModal;$('#wdone').onclick=closeModal;
@@ -772,15 +788,16 @@ function orderSheet(sid0){
     mb.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{W.st=W.c.stations.find(x=>x.id===b.dataset.t);W.h=null;draw();});
     mb.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{W.q[b.dataset.m]=Math.max(0,(W.q[b.dataset.m]||0)+(+b.dataset.d));const st=mb.scrollTop;draw();$('#mbox').scrollTop=st;});
     mb.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{W.h=b.dataset.h;const st=mb.scrollTop;draw();$('#mbox').scrollTop=st;});
+    const wn=$('#wnote');if(wn)wn.oninput=()=>{W.note=wn.value;};
     const hc=$('#hcus');if(hc)hc.onchange=()=>{if(hc.value){W.h=hc.value;const st=mb.scrollTop;draw();$('#mbox').scrollTop=st;}};
     mb.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;W.kz=W.kz.includes(k)?W.kz.filter(x=>x!==k):[...W.kz,k];const st=mb.scrollTop;draw();$('#mbox').scrollTop=st;});
     $('#wsave').onclick=async()=>{
-      const now=Date.now();const add=Object.entries(W.q).filter(([,q])=>q>0).map(([mat,qty])=>({id:rid(),cid:W.c.id,customer:W.c.name,stid:W.st.id,station:W.st.short,mat,qty,crushers:W.kz,addedAt:now}));
+      const now=Date.now();const add=Object.entries(W.q).filter(([,q])=>q>0).map(([mat,qty])=>({id:rid(),cid:W.c.id,customer:W.c.name,stid:W.st.id,station:W.st.short,mat,qty,crushers:W.kz,note:(W.note||'').trim(),addedAt:now}));
       if(!add.length)return;$('#wsave').disabled=true;
       const cur=(S.orders[W.sid]&&S.orders[W.sid].lines)||[];
       const ok=await saveOrder(W.sid,[...cur,...add],true);
       if(ok){if(W.h!==null&&W.h!==((S.hours[W.st.id]||{}).t||''))await saveHour(W.st.id,W.h);
-        W.added+=add.length;W.c=null;W.st=null;W.q={};W.kz=[];W.h=null;draw();$('#mbox').scrollTop=0;render();}
+        W.added+=add.length;W.c=null;W.st=null;W.q={};W.kz=[];W.h=null;W.note='';draw();$('#mbox').scrollTop=0;render();}
       else $('#wsave').disabled=false;
     };
   };draw();
@@ -791,10 +808,12 @@ function editLine(sid,lid){
   const draw=()=>{modal(`<h2>${esc(L.customer)} — ${esc(L.station)}<button class="x">✕</button></h2>
     <div class="matrow"><b>${esc(L.mat)}</b><span class="cnt"><button data-d="-1">−</button><span class="v">${L.qty}</span><button data-d="1">+</button></span></div>
     <h4>الكسارات</h4><div class="pick sm">${(NAMES.crushers||[]).map(k=>`<button data-k="${esc(k.name)}" class="${L.crushers.includes(k.name)?'on':''}">${esc(k.name)}</button>`).join('')}</div>
+    <h4>ملحوظة</h4><input type="text" id="lnote" value="${esc(L.note||'')}" placeholder="ملحوظة للمورد" style="width:100%;font-size:16px;padding:10px">
     <div class="acts"><button class="btn danger" id="ldel">مسح السطر</button><button class="btn pri" id="lsave">حفظ</button></div>`);
     $('#mbox .x').onclick=closeModal;
     $('#mbox').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{L.qty=Math.max(0,L.qty+(+b.dataset.d));draw();});
     $('#mbox').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;L.crushers=L.crushers.includes(k)?L.crushers.filter(x=>x!==k):[...L.crushers,k];draw();});
+    $('#lnote').oninput=e=>{L.note=e.target.value;};
     $('#ldel').onclick=()=>{if(!confirm('تمسح السطر ده؟'))return;lines.splice(i,1);closeModal();saveOrder(sid,lines);};
     $('#lsave').onclick=()=>{L.editedAt=Date.now();lines[i]=L;closeModal();saveOrder(sid,lines);};};draw();
 }
