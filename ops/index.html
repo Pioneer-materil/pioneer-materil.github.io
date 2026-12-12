@@ -144,7 +144,21 @@ tr.sub td{font-weight:700;color:var(--brand2);background:#fbfcfe}
 .ackbtn{display:block;width:100%;border:0;border-radius:16px;background:var(--good);color:#fff;font-size:26px;font-weight:800;padding:18px;margin-bottom:14px;box-shadow:0 6px 16px rgba(30,132,73,.35)}
 .ackbtn:disabled{opacity:.6}
 .banner.ack{font-size:20px}
-.snote{font-size:21px;font-weight:800;background:#fff3cd;color:#7a5300;border-radius:10px;padding:6px 10px;margin:6px 0}
+.snote{font-size:27px;line-height:1.4;font-weight:800;background:#fff3cd;color:#7a5300;border-radius:10px;padding:6px 10px;margin:6px 0}
+.oneline{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:21px;font-weight:700;background:#eaf1fb;border-radius:12px;padding:8px 12px;margin:8px 0;line-height:1.6}
+.oneline span{white-space:nowrap} .oneline b{font-weight:800;color:var(--brand)} .oneline b.n{font-size:28px} .oneline i{font-style:normal;color:var(--muted);margin:0 8px}
+.oneline.sm{display:inline-flex;font-size:15px;padding:5px 10px;margin:4px 0} .oneline.sm b.n{font-size:18px}
+.nt.big2{display:block;font-size:17px;padding:4px 10px;border-radius:8px}
+.done2{background:#f4f7fb;border-radius:14px;padding:10px 12px;margin-top:10px}
+.done2 .lb{font-size:21px;font-weight:800;margin-bottom:4px}
+.xrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.xrow .big{justify-content:center;gap:6px}
+.xrow .big .v{min-width:44px;font-size:32px}
+.xrow:first-of-type{border-top:0}
+.xrow .xm{background:var(--brand);color:#fff;font-size:18px;font-weight:800;border-radius:10px;padding:2px 8px;min-width:58px;text-align:center;white-space:nowrap}
+.xrow .xo{font-size:16px;font-weight:700;color:var(--muted);white-space:nowrap} .xrow .xo b{color:var(--fg);font-size:22px}
+.xrow.st-good .xo{color:var(--good)}
+.xrow .big button{width:52px;height:52px;font-size:30px}
 .mline{border-top:2px dashed var(--line);margin-top:12px;padding-top:10px}
 .mline .mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mline .mt{margin:0}
@@ -465,24 +479,24 @@ function renderSupplier(){
     const kzs=g.L.map(l=>(l.crushers||[]).join(' أو '));const sameKz=kzs.every(x=>x===kzs[0]);
     let gq=0,gd=0;for(const ln of g.L){gq+=ln.qty;gd+=supDone(ln.id);}
     const gst=gd>=gq?'good':(late?'bad':'warn');
+    const eds=g.L.map(ln=>ln.editedAt&&(!o.createdAt||ln.editedAt>o.createdAt+60e3)?ln.editedAt:(ln.addedAt&&o.createdAt&&ln.addedAt>o.createdAt+60e3?ln.addedAt:0));const edT=Math.max(...eds,0);
     h+=`<div class="scard st-${gst}">
-      <div class="co">${esc(g.c)}</div>
+      <div class="co">${esc(g.c)}${edT?`<span class="ed">اتعدّل ${esc(clock(edT))}</span>`:''}</div>
       <div class="stn">📍 ${esc(g.st)}</div>
       ${g.note?`<div class="snote">📝 ${esc(g.note)}</div>`:''}
-      ${sameKz?`<div class="kz">🏔️ التحميل من: <b>${kzs[0]?esc(kzs[0]):'أي كسارة'}</b></div>`:''}
-      ${hr.t?`<div class="dl ${late?'late':''}">⏰ آخر تحميل الساعة ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:`<div class="dl allday">⏰ المحطة شغالة 24 ساعة</div>`}`;
+      <div class="oneline">${g.L.map(ln=>`<span><b>${esc(ln.mat)}</b> عدد <b class="n">${ln.qty}</b> نقلات</span>`).join('<i>·</i>')}</div>
+      ${sameKz?`<div class="kz">🏔️ التحميل من: <b>${kzs[0]?esc(kzs[0]):'أي كسارة'}</b></div>`:`<div class="kz">🏔️ ${g.L.map(ln=>`${esc(ln.mat)}: <b>${(ln.crushers||[]).length?esc(ln.crushers.join(' أو ')):'أي كسارة'}</b>`).join(' — ')}</div>`}
+      ${hr.t?`<div class="dl ${late?'late':''}">⏰ آخر تحميل الساعة ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:`<div class="dl allday">⏰ المحطة شغالة 24 ساعة</div>`}
+      <div class="done2"><div class="lb">نفّذت كام؟</div>`;
     for(const ln of g.L){
       const d=supDone(ln.id);
-      let st='warn',stt='⏳ لسه';
-      if(d>=ln.qty){st='good';stt=d>ln.qty?`✅ خلص (+${d-ln.qty} زيادة)`:'✅ خلص';}
-      else if(late){st='bad';stt=`❌ الميعاد فات — ناقص ${ln.qty-d}`;}
-      const ed=ln.editedAt&&(!o.createdAt||ln.editedAt>o.createdAt+60e3)?`<span class="ed">اتعدّل ${esc(clock(ln.editedAt))}</span>`:(ln.addedAt&&o.createdAt&&ln.addedAt>o.createdAt+60e3?`<span class="ed">جديد ${esc(clock(ln.addedAt))}</span>`:'');
-      h+=`<div class="mline"><div class="mhead"><span class="mt">${esc(ln.mat)}</span><span class="req">المطلوب <b class="n">${ln.qty}</b> عربية</span>${ed}</div>
-        ${!sameKz?`<div class="kz">🏔️ التحميل من: <b>${(ln.crushers||[]).length?esc(ln.crushers.join(' أو ')):'أي كسارة'}</b></div>`:''}
-        <div class="done"><span class="lb">نفّذت كام؟</span>
-          <div class="big"><button class="minus" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''}>−</button><span class="v">${d}</span><button data-l="${ln.id}" data-d="1" ${!editable?'disabled':''}>+</button></div></div>
-        <div class="stt" style="color:var(--${st==='warn'?'warn':st})">${stt}</div></div>`;
+      const sc=d>=ln.qty?'good':(late?'bad':'warn');
+      h+=`<div class="xrow st-${sc}"><span class="xm">${esc(ln.mat)}</span>
+        <div class="big"><button class="minus" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''}>−</button><span class="v">${d}</span><button data-l="${ln.id}" data-d="1" ${!editable?'disabled':''}>+</button></div>
+        <span class="xo">من <b class="n">${ln.qty}</b>${d>=ln.qty?' ✅':''}</span></div>`;
     }
+    const ast=gd>=gq?(gd>gq?`✅ خلص (+${gd-gq} زيادة)`:'✅ خلص'):(late?`❌ الميعاد فات — ناقص ${gq-gd}`:`⏳ فاضل ${gq-gd}`);
+    h+=`</div><div class="stt" style="color:var(--${gst==='warn'?'warn':gst})">${ast}</div>`;
     h+=`</div>`;
   }
   h+=`<div class="saved" id="saved">${SUP.saving==='ok'?'✓ اتحفظ':SUP.saving==='busy'?'جاري الحفظ…':''}</div>`;
@@ -710,13 +724,19 @@ function renderSup(){
   if(isAdmin())h+=`<div class="bar"><button class="btn pri" id="addln">＋ أوردر</button><button class="btn" id="copyprev">نسخ آخر أوردر</button></div>`;
   if(!L.length)h+=`<div class="empty">مفيش أوردر${fCount()?' بالفلتر ده':' لليوم ده'}</div>`;
   L.sort((a,b)=>a.customer.localeCompare(b.customer,'ar')||a.station.localeCompare(b.station,'ar')||(a.note||'').localeCompare(b.note||'')||a.mat.localeCompare(b.mat,'ar'));
-  for(const ln of L){
-    const hr=S.hours[ln.stid];const cls=ln.d>=ln.qty?'good':(deadlinePassed(S.day,(hr||{}).t)||ln.d===0?'bad':'warn');
-    h+=`<div class="oline st-${cls}"><div class="ol1"><b>${esc(ln.customer)}</b> · ${esc(ln.station)} <span class="chip">${esc(ln.mat)}</span>${ln.note?` <span class="nt">📝 ${esc(ln.note)}</span>`:''}</div>
-      <div class="ol2">${(ln.crushers||[]).length?'🏔️ '+esc(ln.crushers.join('، ')):''} <button class="hchip ${hr&&hr.t?'set':''}" data-hr="${ln.stid}" data-hl="${esc(ln.customer+' — '+ln.station)}">⏰ ${esc(hrText(hr))}</button>${ln.editedAt?` <small class="mut">اتعدّل ${esc(clock(ln.editedAt))}</small>`:''}</div>
-      <div class="ol3"><span>مطلوب <b class="n">${ln.qty}</b></span>
-       <span class="cnt">اتنفذ ${isAdmin()?`<button data-ex="${ln.id}" data-d="-1">−</button><span class="v">${ln.d}</span><button data-ex="${ln.id}" data-d="1">+</button>`:`<b class="n">${ln.d}</b>`}</span>
-       ${isAdmin()?`<button class="btn" data-edit="${ln.id}">✎</button>`:''}</div></div>`;
+  const G=[];const gk={};
+  for(const ln of L){const key=ln.cid+'|'+ln.stid+'|'+(ln.note||'');if(!(key in gk)){gk[key]=G.length;G.push({c:ln.customer,st:ln.station,stid:ln.stid,note:ln.note||'',L:[]});}G[gk[key]].L.push(ln);}
+  for(const g of G){
+    const hr=S.hours[g.stid];const q=g.L.reduce((a,l)=>a+l.qty,0),d=g.L.reduce((a,l)=>a+l.d,0);
+    const cls=d>=q?'good':(deadlinePassed(S.day,(hr||{}).t)||d===0?'bad':'warn');
+    const kz=[...new Set(g.L.flatMap(l=>l.crushers||[]))];
+    h+=`<div class="oline st-${cls}"><div class="ol1"><b>${esc(g.c)}</b> · ${esc(g.st)}</div>
+      ${g.note?`<div class="nt big2">📝 ${esc(g.note)}</div>`:''}
+      <div class="oneline sm">${g.L.map(ln=>`<span><b>${esc(ln.mat)}</b> عدد <b class="n">${ln.qty}</b> نقلات</span>`).join('<i>·</i>')}</div>
+      <div class="ol2">${kz.length?'🏔️ '+esc(kz.join('، ')):'🏔️ أي كسارة'} <button class="hchip ${hr&&hr.t?'set':''}" data-hr="${g.stid}" data-hl="${esc(g.c+' — '+g.st)}">⏰ ${esc(hrText(hr))}</button></div>
+      ${g.L.map(ln=>`<div class="ol3"><span class="chip">${esc(ln.mat)}</span>
+       <span class="cnt">اتنفذ ${isAdmin()?`<button data-ex="${ln.id}" data-d="-1">−</button><span class="v">${ln.d}</span><button data-ex="${ln.id}" data-d="1">+</button>`:`<b class="n">${ln.d}</b>`} من <b class="n">${ln.qty}</b></span>
+       ${isAdmin()?`<button class="btn" data-edit="${ln.id}">✎</button>`:''}</div>`).join('')}</div>`;
   }
   $('#main').innerHTML=h;bindDayNav();bindFilters();bindApprove($('#main'));bindSummary();
   $('#main').querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>hourSheet(b.dataset.hr,b.dataset.hl));
