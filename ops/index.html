@@ -856,7 +856,8 @@ async function renderUsers(){
   let users=[];try{const s=await getDocs(collection(db,'users'));s.forEach(x=>users.push({uid:x.id,...x.data()}));}catch(e){}
   const supOpts=(NAMES.suppliers||[]).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
   let h=`<div class="bar"><button class="btn" id="mypw">🔑 تغيير كلمة السر بتاعتي</button></div>
-   <div class="panel"><b>مستخدم جديد</b>
+   <div class="panel" style="border:2px solid var(--good)"><b>⚡ يوزر لكل مورد مرة واحدة</b><p class="note" style="margin:4px 0 8px">بيعمل لكل مورد ملوش يوزر: اسم مستخدم بالإنجليزي + كود 6 أرقام، ويطلعلك القائمة تبعتها لكل واحد على الواتساب.</p><button class="btn ok" id="bulk">اعمل يوزرات لكل الموردين</button><div id="bulkres"></div></div>
+   <div class="panel"><b>مستخدم واحد جديد</b>
    <div class="filters" style="margin-top:10px"><select id="nrole"><option value="supplier">مورد</option><option value="viewer">مشاهدة بس (صاحب الشركة)</option></select>
    <select id="nsup">${supOpts}</select><input type="text" id="nname" placeholder="الاسم اللي يظهر" style="display:none">
    <input type="text" id="nuser" placeholder="اسم المستخدم (إنجليزي)" dir="ltr" autocapitalize="off"><input type="text" id="npin" placeholder="كود 6 أرقام" dir="ltr" inputmode="numeric" maxlength="12" style="width:130px"><button class="btn" id="ngen">توليد كود</button>
@@ -867,8 +868,32 @@ async function renderUsers(){
   $('#main').innerHTML=h;
   const role=$('#nrole');role.onchange=()=>{$('#nsup').style.display=role.value==='supplier'?'':'none';$('#nname').style.display=role.value==='supplier'?'none':'';};
   $('#ngen').onclick=()=>{$('#npin').value=String(Math.floor(100000+Math.random()*900000));};
-  $('#nadd').onclick=addUser;$('#mypw').onclick=changePw;
+  $('#nadd').onclick=addUser;$('#bulk').onclick=()=>bulkUsers(users);$('#mypw').onclick=changePw;
   $('#main').querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{try{await updateDoc(doc(db,'users',b.dataset.tog),{active:b.dataset.a!=='1'});renderUsers();}catch(e){toast('محصلش: '+e.code,1);}});
+}
+const UN={'14':'hammam','15':'waleed','16':'mahmoud','17':'ali','18':'attar','19':'tabbal','20':'khaled','21':'mohanad'};
+async function bulkUsers(users){
+  const have=new Set(users.filter(u=>u.role==='supplier'&&u.active).map(u=>u.sid));const taken=new Set(users.map(u=>u.username));
+  const todo=(NAMES.suppliers||[]).filter(s=>!have.has(s.id));
+  if(!todo.length){toast('كل الموردين ليهم يوزرات بالفعل');return;}
+  if(!confirm(`هعمل يوزرات لـ ${todo.length} مورد: ${todo.map(s=>s.name).join('، ')}`))return;
+  $('#bulk').disabled=true;const out=[];const link=location.origin+location.pathname;
+  for(const s of todo){
+    let un=UN[s.id]||('m'+s.id);let n=2;while(taken.has(un))un=(UN[s.id]||'m'+s.id)+n++;taken.add(un);
+    const pin=String(Math.floor(100000+Math.random()*900000));
+    $('#bulkres').innerHTML=`<div class="note">جاري عمل يوزر ${esc(s.name)}…</div>`;
+    try{const sec=initializeApp(CFG,'sec'+Date.now()+s.id);const sa=getAuth(sec);
+      const cr=await createUserWithEmailAndPassword(sa,toEmail(un),pin);
+      await setDoc(doc(db,'users',cr.user.uid),{username:un,name:s.name,role:'supplier',sid:s.id,active:true,createdAt:serverTimestamp()});
+      await signOut(sa);out.push({s,un,pin,ok:true});}
+    catch(e){out.push({s,un,ok:false,err:e.code});}
+  }
+  const msg=o=>`السلام عليكم ${o.s.name}\nده لينك أوردرات بيونير: ${link}\nاسم المستخدم: ${o.un}\nالكود: ${o.pin}\nافتح اللينك واحفظه على الشاشة الرئيسية.`;
+  $('#bulkres').innerHTML=`<div class="banner warn" style="margin-top:10px"><span class="ic">⚠️</span><span>الأكواد دي بتظهر مرة واحدة بس — ابعتها دلوقتي أو انسخها</span></div>
+   <div class="wrap"><table><thead><tr><th>المورد</th><th>اسم المستخدم</th><th>الكود</th><th></th></tr></thead><tbody>${out.map((o,i)=>o.ok?`<tr><td>${esc(o.s.name)}</td><td dir="ltr" style="text-align:right"><b>${esc(o.un)}</b></td><td dir="ltr" style="text-align:right"><b>${o.pin}</b></td><td><a class="btn ok" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg(o).replace(/\\n/g,'\n'))}">واتساب</a></td></tr>`:`<tr><td>${esc(o.s.name)}</td><td colspan="3" style="color:var(--bad)">محصلش (${esc(o.err)})</td></tr>`).join('')}</tbody></table></div>
+   <button class="btn" id="bulkcopy" style="margin-top:8px">نسخ الكل</button>`;
+  $('#bulkcopy').onclick=()=>navigator.clipboard.writeText(out.filter(o=>o.ok).map(o=>`${o.s.name}: ${o.un} / ${o.pin}`).join('\n')).then(()=>toast('اتنسخ ✓'));
+  $('#bulk').disabled=false;
 }
 async function addUser(){
   const role=$('#nrole').value, un=$('#nuser').value.trim().toLowerCase(), pin=$('#npin').value.trim();
