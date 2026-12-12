@@ -248,6 +248,31 @@ main{padding-bottom:96px}
  .modal{padding:8px;align-items:end}
  .top .tbtn#refbtn{padding:4px 8px}
 }
+
+.sbar2{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--brand2);color:#fff;border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.sbar2 b{font-size:19px;font-weight:800;display:block}
+.sbar2 small{font-size:12.5px;opacity:.85}
+.ackchip{background:var(--good);border-radius:8px;padding:3px 10px;font-size:14px;font-weight:700;white-space:nowrap}
+.crow{background:var(--panel);border:1px solid var(--line);border-inline-start:6px solid var(--accent);border-radius:12px;padding:7px 10px;margin-bottom:8px}
+.crow.st-good{border-inline-start-color:var(--good)} .crow.st-bad{border-inline-start-color:var(--bad)}
+.cr1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.crn{font-size:20px;font-weight:800;line-height:1.3}
+.crnt{font-size:16px;font-weight:800;color:#633806;background:#FAC775;border-radius:7px;padding:0 8px}
+.crtags{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}
+.crtags .tm,.crtags .kzc{font-size:15.5px;font-weight:800;border-radius:8px;padding:2px 9px}
+.tm.g{background:#EAF3DE;color:#27500A}.tm.a{background:#FAEEDA;color:#633806}.tm.rd{background:#FCEBEB;color:#791F1F}
+.kzc{background:#EEEDFE;color:#3C3489}
+.mr{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed var(--line)}
+.mr .mq{font-size:20px;font-weight:800;color:var(--brand)}
+.mc{display:flex;align-items:center;gap:5px}
+.mc .w{font-size:13px;color:var(--muted)}
+.mc button{width:40px;height:40px;border-radius:10px;border:0;background:var(--brand2);color:#fff;font-size:24px;font-weight:800;touch-action:manipulation}
+.mc button.m{background:#8a97a8}
+.mc button:disabled{opacity:.35}
+.mc b{font-size:22px;font-weight:800;min-width:26px;text-align:center}
+.sumline{text-align:center;font-size:16px;color:var(--muted);margin:6px 0}
+.sumline b{color:var(--fg);font-size:19px}
+.ackbtn{padding:12px;font-size:22px;margin-bottom:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (max-width:700px){
  main{padding:10px}
@@ -272,6 +297,7 @@ main{padding-bottom:96px}
     <input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password" inputmode="text" required>
     <label><input id="rem" type="checkbox" checked> افتكرني على الجهاز ده</label>
     <button type="submit" id="lbtn">دخول</button>
+    <button type="button" class="langbtn" style="background:none;color:var(--brand2);border:1px solid var(--line);font-size:14px;padding:6px">English</button>
     <div class="err" id="err"></div>
   </form>
   <form id="sf" hidden autocomplete="off">
@@ -317,6 +343,7 @@ main{padding-bottom:96px}
     <div class="upd" id="upd"></div>
     <button class="tbtn" id="refbtn" type="button" title="تحديث">⟳ تحديث</button>
     <button class="bell" id="bellbtn" type="button" aria-label="الإشعارات">🔔<span class="badge" id="bellcount" hidden></span></button>
+    <button class="tbtn langbtn" type="button">English</button>
     <button class="tbtn" id="logoutbtn" type="button">خروج</button>
   </header>
   <main id="main"></main>
@@ -348,14 +375,90 @@ function addDays(k,n){const [y,m,d]=k.split('-').map(Number);const t=new Date(Da
 const WD=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
 function dayName(k){const [y,m,d]=k.split('-').map(Number);return WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];}
 function dmy(k){const [y,m,d]=k.split('-');return `${+d}/${+m}/${y}`;}
-function arDay(k){return `${dayName(k)} ${dmy(k)}`;}
-function t12(t){if(!t)return '';let [h,mi]=t.split(':').map(Number);const s=h<12?'الصبح':(h<17?'العصر':'بالليل');const hh=h%12||12;return `${hh}:${String(mi).padStart(2,'0')} ${s}`;}
+const WD_EN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function arDay(k){if(LANG==='en'){const [y,m,d]=k.split('-').map(Number);return `${WD_EN[new Date(Date.UTC(y,m-1,d)).getUTCDay()]} ${dmy(k)}`;}return `${dayName(k)} ${dmy(k)}`;}
+function t12(t){if(!t)return '';let [h,mi]=t.split(':').map(Number);const s=LANG==='en'?(h<12?'AM':'PM'):(h<12?'الصبح':(h<17?'العصر':'بالليل'));const hh=h%12||12;return `${hh}:${String(mi).padStart(2,'0')} ${s}`;}
 function nowTime(){const c=cairo();return `${String(c.h).padStart(2,'0')}:${String(c.mi).padStart(2,'0')}`;}
-function clock(ms){if(!ms)return '';const c=cairo(new Date(ms));const hh=c.h%12||12;return `${hh}:${String(c.mi).padStart(2,'0')} ${c.h<12?'ص':'م'}`;}
+function clock(ms){if(!ms)return '';const c=cairo(new Date(ms));const hh=c.h%12||12;return `${hh}:${String(c.mi).padStart(2,'0')} ${LANG==='en'?(c.h<12?'AM':'PM'):(c.h<12?'ص':'م')}`;}
 // has a station deadline (HH:MM, op day starting 8:00) passed for op day k?
 function deadlinePassed(k,t){if(!t)return false;const [h,mi]=t.split(':').map(Number);const cur=opDay();if(dnum(cur)>dnum(k))return true;if(cur!==k)return false;const c=cairo();const mins=x=>((x.h-DAY_START+24)%24)*60+x.mi;return mins(c)>=mins({h,mi});}
 function weekStart(k){const [y,m,d]=k.split('-').map(Number);const wd=new Date(Date.UTC(y,m-1,d)).getUTCDay();return addDays(k,-((wd+1)%7));} // Saturday
 
+const DICT={
+"تشغيل بيونير":"Pioneer Operations","تحديث":"Refresh","خروج":"Log out","دخول":"Log in","افتكرني على الجهاز ده":"Remember me on this device",
+"اسم المستخدم":"Username","كلمة السر":"Password","اسم المستخدم أو كلمة السر غلط":"Wrong username or password","مفيش نت، جرّب تاني":"No internet, try again",
+"الحساب ده موقوف":"This account is disabled","آخر تحديث":"Last update","رجوع":"Back",
+"الرئيسية":"Home","الأوردرات":"Orders","التقارير":"Reports","المزيد":"More","فلتر":"Filter","مسح الكل":"Clear all","مسح الفلاتر":"Clear filters",
+"كل الموردين":"All suppliers","كل الشركات":"All companies","كل المحطات":"All stations","كل الأنواع":"All types","كل الكسارات":"All crushers","كل الحالات":"All statuses",
+"اللي وقع":"Short","اللي خلص":"Done","مسجّلش (صفر)":"Not recorded (zero)","اللي زاد":"Over",
+"مطلوب":"Ordered","اتنفذ":"Done","وقع":"Short","زيادة":"Over","المطلوب":"Ordered","نسبة التنفيذ":"Completion","نسبة":"Rate",
+"مفيش أوردر":"No order","مفيش أوردرات":"No orders","بالفلتر ده":"with this filter","لليوم ده":"for this day",
+"مفيش أوردرات لسه في اليوم ده":"No orders yet for this day","أوردر جديد":"New order","نسخ أوردرات آخر يوم":"Copy last day's orders",
+"مستني موافقة":"Waiting approval","مسجّلش":"Not recorded","تمام ✓ موافقة":"OK ✓ Approve","فتح":"Open","محتاج انتباهك":"Needs attention",
+"بيحاول يفتح أوردر":"is trying to open order","مسجّلش نقلات في الأوردر اللي قبله":"recorded no trips on the previous order",
+"ساب أوردر":"left order","صفر — أوردر النهارده مقفول عليه لحد ما توافق":"at zero — today's order is locked until you approve",
+"لسه مسجّلش أي نقلات النهارده":"hasn't recorded any trips today","مقفول عليه — ساب الأوردر اللي قبله صفر":"locked — previous order left at zero",
+"اتوافق عليه":"Approved","تمام ✓ اتفتح له الأوردر":"OK ✓ order unlocked",
+"لسه ماشافش الأوردر":"Hasn't seen the order","لسه مأكدش":"not confirmed yet","شاف":"Seen","استلم":"Received","اتعدّل بعد ما استلم":"Edited after receipt",
+"＋ أوردر":"＋ Order","أوردر":"Order","نسخ آخر أوردر":"Copy last order","تعديل":"Edit","اتعدّل":"Edited","جديد":"New",
+"المورد":"Supplier","الشركة":"Company","المحطة":"Station","عدد العربيات":"Number of trucks","الكسارات (اختياري)":"Crushers (optional)",
+"ملحوظة (اختياري)":"Note (optional)","مثلاً: المحطة رقم 2 / ورا البوابة":"e.g. station no. 2 / behind the gate",
+"المحطة شغالة لحد إمتى النهارده؟":"Station open until when today?","حفظ":"Save","إلغاء":"Cancel","خلصت":"Done",
+"سطر — تقدر تكمّل تضيف":"lines saved — you can keep adding","الكسارات":"Crushers","ملحوظة":"Note","ملحوظة للمورد":"Note for supplier","مسح السطر":"Delete line","تمسح السطر ده؟":"Delete this line?",
+"24 ساعة":"24 hours","شغالة 24 ساعة":"open 24 hours","المحطة شغالة 24 ساعة":"Station open 24 hours","لحد":"until","أو ميعاد تاني":"Or another time",
+"ميعاد المحطة اتحفظ":"Station time saved","مواعيد المحطات":"Station hours","مواعيد كل المحطات":"All station hours","عليها أوردر":"has order",
+"نسخ مواعيد امبارح":"Copy yesterday's hours","مفيش مواعيد امبارح":"No hours yesterday","اتنسخت":"Copied",
+"دوس على أي محطة وغيّر ميعادها لليوم ده. اللي من غير ميعاد":"Tap a station to change its time for this day. No time",
+"المستخدمين (الموردين وصاحب الشركة)":"Users (suppliers and owner)","المستخدمين":"Users","تغيير كلمة السر":"Change password","تغيير الباسورد بتاعي":"Change my password","الحسابات":"Accounts",
+"تنزيل نسخة احتياطية من كل البيانات":"Download a full data backup","تفعيل الإشعارات على الجهاز ده":"Enable notifications on this device",
+"الإشعارات شغالة على الجهاز ده":"Notifications are on for this device","الإشعارات":"Notifications","مفيش إشعارات":"No notifications",
+"كل الحسابات وكلمات السر":"All accounts and passwords","اليوزر":"User","الباسورد":"Password","واتساب":"WhatsApp","طباعة / PDF":"Print / PDF",
+"تغيير كود / إضافة مستخدم":"Change code / add user","مدير":"Admin","مشاهدة":"Viewer","مورد":"Supplier","موقوف":"Disabled","شغّال":"Active",
+"الأسماء (الموردين والشركات والمحطات والكسارات) بتتحدّث من بيونير مع كل مزامنة.":"Names (suppliers, companies, stations, crushers) are updated from Pioneer on every sync.",
+"لو نسيت كلمة السر بتاعتك":"If you forget your password","تغيير كلمة السر بتاعتي":"Change my password","اعمل الحساب الاحتياطي":"Create the spare account",
+"الحساب الاحتياطي":"Spare account","حساب احتياطي":"Spare account","اكتب دول في ورقة":"Write these on paper",
+"يوزر لكل مورد مرة واحدة":"One user per supplier at once","اعمل يوزرات لكل الموردين":"Create users for all suppliers",
+"مستخدم واحد جديد":"Single new user","مشاهدة بس (صاحب الشركة)":"View only (owner)","توليد كود":"Generate code","إضافة":"Add",
+"كل الحسابات":"All accounts","إظهار الأكواد":"Show codes","إخفاء الأكواد":"Hide codes","الاسم":"Name","الكود":"Code","الحالة":"Status",
+"تغيير الكود":"Change code","إيقاف":"Disable","تشغيل":"Enable","حفظ الكود الجديد":"Save new code","كود تاني سهل":"Another easy code",
+"ابعته واتساب":"Send on WhatsApp","ابعتها واتساب":"Send on WhatsApp","نسخ الكل":"Copy all","نسخ الرسالة":"Copy message",
+"كلمة السر الحالية":"Current password","كلمة السر الجديدة (6 على الأقل)":"New password (6+ characters)","الجديدة تاني":"New again",
+"الأسبوع ده":"This week","الأسبوع اللي فات":"Last week","الشهر ده":"This month","الشهر اللي فات":"Last month","السنة":"This year","من — إلى":"From — to",
+"عرض":"Show","تنزيل Excel":"Download Excel","حسب المورد":"By supplier","حسب الشركة والمحطة":"By company and station","حسب اليوم":"By day",
+"أيام شغل":"Work days","أيام سابها صفر":"Zero days","مفيش بيانات":"No data","النوع":"Type","اليوم":"Day","جاري التحميل":"Loading",
+"أوردر يوم":"Order for","اليوم بيبدأ 8 الصبح وبيخلص 8 الصبح اللي بعده":"The day runs 8 AM to 8 AM next day","لسه شغال لحد 8 الصبح":"still open until 8 AM",
+"ده أوردر النهارده الجديد":"This is today's new order","أوردر النهارده مقفول":"Today's order is locked",
+"مسجّلتش أي نقلات في الأوردر اللي فات":"You recorded no trips on the last order","اتبعت طلب للإدارة، استنى الموافقة":"A request was sent to the office, wait for approval",
+"الصفحة بتتحدّث لوحدها أول ما الإدارة توافق":"The page updates by itself once approved","مفيش أوردر لسه النهارده":"No order yet today",
+"الصفحة بتتحدّث لوحدها أول ما الأوردر يتكتب":"The page updates by itself when the order is written",
+"إنت استلمت الأوردر الساعة":"You received the order at","استلمت الأوردر":"I received the order","استلمت":"Received",
+"الأوردر اتعدّل بعد ما استلمته — راجعه ودوس استلمت تاني":"The order changed after you received it — check it and press received again",
+"متنساش تسجّل النقلات اللي نفّذتها قبل الساعة 8 الصبح":"Don't forget to record your trips before 8 AM",
+"نفّذت":"Done","نفّذت كام؟":"How many done?","التحميل من":"Load from","أي كسارة":"any crusher","أو":"or","عدد":"×","نقلات":"trips","نقلة":"trip",
+"خلص":"Done","فاضل":"left","الميعاد فات — ناقص":"Time passed — short","اليوم ده قفل، مينفعش تعدّل فيه":"This day is closed, it can't be edited",
+"جاري الحفظ":"Saving","اتحفظ":"Saved","محصلش":"Failed","محصلش حفظ":"Not saved","محصلش — اتأكد من النت وجرّب تاني":"Failed — check internet and try again",
+"تمام ✓ الإدارة عرفت إنك استلمت":"OK ✓ the office knows you received it","آخر تحميل":"Last loading",
+"الصبح":"AM","الضهر":"PM","العصر":"PM","المغرب":"PM","بالليل":"PM","من":"of","عربية":"trucks",
+"الأحد":"Sun","الاتنين":"Mon","التلات":"Tue","الأربع":"Wed","الخميس":"Thu","الجمعة":"Fri","السبت":"Sat","النهارده":"Today","↩ النهارده":"↩ Today"
+};
+
+let LANG=(()=>{try{return localStorage.getItem('po_lang')||'ar';}catch(e){return 'ar';}})();
+const L=(ar,en)=>LANG==='ar'?ar:en;
+const AR='؀-ۿ';
+const DKEYS=Object.keys(DICT).sort((a,b)=>b.length-a.length).map(k=>[new RegExp('(?<!['+AR+'])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!['+AR+'])','g'),DICT[k]]);
+const NAMESET=new Set();
+function trText(t){if(!t||!/[؀-ۿ]/.test(t))return t;const tt=t.trim();if(NAMESET.has(tt))return t;for(const [re,en] of DKEYS){if(re.test(t)){re.lastIndex=0;t=t.replace(re,en);}re.lastIndex=0;}return t;}
+function trNode(root){if(LANG!=='en'||!root)return;
+  if(root.nodeType===3){const n=trText(root.nodeValue);if(n!==root.nodeValue)root.nodeValue=n;return;}
+  if(root.nodeType!==1)return;
+  if(root.closest&&root.closest('[data-notr]'))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('[data-notr],script,style')?2:1});let n;while((n=w.nextNode())){const v=trText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}
+  root.querySelectorAll&&root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(e=>{for(const a of ['placeholder','title','aria-label']){const v=e.getAttribute(a);if(v){const x=trText(v);if(x!==v)e.setAttribute(a,x);}}});}
+const trObs=new MutationObserver(ms=>{if(LANG!=='en')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode);}});
+trObs.observe(document.body,{childList:true,subtree:true,characterData:true});
+function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';document.querySelectorAll('.langbtn').forEach(b=>b.textContent=LANG==='ar'?'English':'عربي');if(LANG==='en')trNode(document.body);}
+function setLang(l){LANG=l;try{localStorage.setItem('po_lang',l);}catch(e){}location.reload();}
+document.querySelectorAll('.langbtn').forEach(b=>b.onclick=()=>setLang(LANG==='ar'?'en':'ar'));
 /* ---------- ui helpers ---------- */
 let toastT;
 function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.className='toast'+(bad?' bad':'');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,bad?5000:2200);}
@@ -376,6 +479,7 @@ let NAMES={suppliers:[],customers:[],crushers:[],materials:[]};
 let unsubs=[];
 let lastData=0;
 const S={day:opDay(),orders:{},exec:{},prevOrders:{},prevExec:{},requests:{},hours:{},sups:{},view:'home',sid:null,filters:{}};
+function regNames(){for(const s of NAMES.suppliers||[])NAMESET.add(s.name);for(const c of NAMES.customers||[]){NAMESET.add(c.name);for(const st of c.stations||[]){NAMESET.add(st.short);NAMESET.add(st.name);}}for(const k of NAMES.crushers||[])NAMESET.add(k.name);}
 function stopAll(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];}
 function touched(){lastData=Date.now();showUpd();}
 function showUpd(){if(!lastData){$('#upd').textContent='';return;}const c=cairo(new Date(lastData));$('#upd').textContent=`آخر تحديث: ${dmy(c.key)} ${clock(lastData)}`;}
@@ -405,13 +509,27 @@ $('#sf').addEventListener('submit',async e=>{
   $('#sbtn').disabled=false;
 });
 async function changePw(){
-  modal(`<h2>تغيير كلمة السر<button class="x">✕</button></h2><div style="display:flex;flex-direction:column;gap:10px">
-   <input type="password" id="cp0" placeholder="كلمة السر الحالية" autocomplete="current-password"><input type="password" id="cp1" placeholder="كلمة السر الجديدة (6 على الأقل)" autocomplete="new-password"><input type="password" id="cp2" placeholder="الجديدة تاني" autocomplete="new-password"></div>
-   <div class="acts"><button class="btn pri" id="cpgo">حفظ</button></div>`);
-  $('#mbox .x').onclick=closeModal;
-  $('#cpgo').onclick=async()=>{const a=$('#cp1').value;if(a.length<6||a!==$('#cp2').value){toast('الجديدة لازم 6 على الأقل ومتطابقة',1);return;}
-    try{const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$('#cp0').value));await updatePassword(u,a);if(isAdmin()){try{await setDoc(doc(db,'codes',u.uid),{username:ME.username,name:ME.name||ME.username,sid:null,code:a,updatedAt:serverTimestamp()});}catch(e){}}closeModal();toast('اتغيرت ✓');}
-    catch(e){toast(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'?'كلمة السر الحالية غلط':'محصلش: '+e.code,1);}};
+  const sugg=typeof easyCode==='function'?easyCode():'';
+  modal(`<h2>🔑 ${L('تغيير الباسورد بتاعي','Change my password')}<button class="x">✕</button></h2>
+   <p class="note">${L('اكتب الباسورد الجديد (6 حروف أو أرقام على الأقل)، أو خد المقترح.','Type the new password (6+ letters or digits), or use the suggestion.')}</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="text" id="cp1" dir="ltr" value="${esc(sugg)}" autocomplete="new-password" style="font-size:22px;width:190px;text-align:center"><button class="btn" id="cpg">${L('اقتراح تاني','Another')}</button></div>
+   <div id="cpold" hidden style="margin-top:10px"><p class="note" style="color:var(--bad)">${L('محتاجين الباسورد القديم مرة واحدة للتأكيد:','Enter the old password once to confirm:')}</p><input type="password" id="cp0" autocomplete="current-password" style="font-size:18px;width:190px"></div>
+   <div class="acts"><button class="btn pri" id="cpgo">${L('حفظ','Save')}</button></div>`);
+  $('#mbox .x').onclick=closeModal;$('#cpg').onclick=()=>{$('#cp1').value=easyCode();};
+  $('#cpgo').onclick=async()=>{
+    const a=$('#cp1').value.trim();if(a.length<6){toast(L('الباسورد لازم 6 على الأقل','Password must be 6+ characters'),1);return;}
+    const u=auth.currentUser;$('#cpgo').disabled=true;
+    const done=async()=>{await updatePassword(u,a);if(isAdmin()){try{await setDoc(doc(db,'codes',u.uid),{username:ME.username,name:ME.name||ME.username,sid:null,code:a,updatedAt:serverTimestamp()});}catch(e){}}
+      closeModal();modal(`<h2>✓ ${L('اتغيّر','Changed')}<button class="x">✕</button></h2><div class="banner good" style="font-size:22px"><span>${L('الباسورد الجديد','New password')}: <b dir="ltr">${esc(a)}</b></span></div>`);$('#mbox .x').onclick=closeModal;};
+    try{await done();}
+    catch(e){
+      if(e.code==='auth/requires-recent-login'){
+        let old=$('#cp0')&&$('#cp0').value;
+        if(!old&&isAdmin()){try{const c=await getDoc(doc(db,'codes',u.uid));if(c.exists())old=c.data().code;}catch(_){}}
+        if(old){try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,old));await done();return;}catch(e2){}}
+        $('#cpold').hidden=false;$('#cpgo').disabled=false;toast(L('اكتب الباسورد القديم ودوس حفظ تاني','Enter the old password and press save again'),1);
+      }else{toast(L('محصلش: ','Failed: ')+e.code,1);$('#cpgo').disabled=false;}
+    }};
 }
 $('#logoutbtn').onclick=async()=>{stopAll();await signOut(auth);};
 $('#refbtn').onclick=()=>{const b=$('#refbtn');b.innerHTML='<span class="spinning">⟳</span> تحديث';start(true).finally(()=>setTimeout(()=>b.innerHTML='⟳ تحديث',600));};
@@ -442,6 +560,7 @@ async function start(force){
   if(!ME)return;
   if(ME.role==='supplier')return startSupplier(force);
   try{const n=await getDoc(doc(db,'meta','names'));if(n.exists())NAMES=n.data();}catch(e){}
+  regNames();
   startAdmin();
 }
 
@@ -496,58 +615,48 @@ function checkReminder(){
 function renderSupplier(){
   if(!ME||ME.role!=='supplier')return;
   const k=SUP.day, c=cairo();
-  let h=`<div class="sday"><div class="d1">أوردر يوم ${esc(arDay(k))}</div><div class="d2">اليوم بيبدأ 8 الصبح وبيخلص 8 الصبح اللي بعده${c.h<DAY_START?' — لسه شغال لحد 8 الصبح':''}</div></div>`;
-  if(SUP.newDay&&Date.now()-SUP.newDay<10*60e3)h+=`<div class="banner info"><span class="ic">🆕</span><span>ده أوردر النهارده الجديد</span></div>`;
-  if(!SUP.loaded){$('#main').innerHTML=h+`<div class="empty">جاري التحميل…</div>`;return;}
+  const o0=SUP.order, ex0=SUP.exec||{}, editable=opDay()===k;
+  const ver0=o0?orderVer(o0):0, acked=o0&&(ex0.ackAt||0)>=ver0;
+  let h=`<div class="sbar2"><div><b>${L('أوردر','Order')} ${esc(arDay(k))}</b><small>${L('اليوم من 8 الصبح لـ 8 الصبح','Day runs 8 AM – 8 AM')}</small></div>${acked&&editable?`<span class="ackchip">✓ ${L('استلمت','Received')} ${esc(clock(ex0.ackAt))}</span>`:''}</div>`;
+  if(SUP.newDay&&Date.now()-SUP.newDay<10*60e3)h+=`<div class="banner info"><span class="ic">🆕</span><span>${L('ده أوردر النهارده الجديد','This is today\'s new order')}</span></div>`;
+  if(!SUP.loaded){$('#main').innerHTML=h+`<div class="empty">${L('جاري التحميل…','Loading…')}</div>`;return;}
   if(SUP.locked){
-    h+=`<div class="banner bad"><span class="ic">🔒</span><span>أوردر النهارده مقفول.<br>مسجّلتش أي نقلات في الأوردر اللي فات${SUP.prevKey?` (${esc(arDay(SUP.prevKey))})`:''}.<br>اتبعت طلب للإدارة، استنى الموافقة.</span></div>`;
-    h+=`<div class="note" style="text-align:center">الصفحة بتتحدّث لوحدها أول ما الإدارة توافق.</div>`;
+    h+=`<div class="banner bad"><span class="ic">🔒</span><span>${L('أوردر النهارده مقفول.','Today\'s order is locked.')}<br>${L('مسجّلتش أي نقلات في الأوردر اللي فات','You recorded no trips on the last order')}${SUP.prevKey?` (${esc(arDay(SUP.prevKey))})`:''}.<br>${L('اتبعت طلب للإدارة، استنى الموافقة.','A request was sent to the office, wait for approval.')}</span></div>`;
+    h+=`<div class="note" style="text-align:center">${L('الصفحة بتتحدّث لوحدها أول ما الإدارة توافق.','The page updates by itself once approved.')}</div>`;
     $('#main').innerHTML=h;return;
   }
-  const o=SUP.order;
-  if(!o||!(o.lines||[]).length){$('#main').innerHTML=h+`<div class="banner info"><span class="ic">⏳</span><span>مفيش أوردر لسه النهارده</span></div><div class="note" style="text-align:center">الصفحة بتتحدّث لوحدها أول ما الأوردر يتكتب.</div>`;return;}
+  const o=o0;
+  if(!o||!(o.lines||[]).length){$('#main').innerHTML=h+`<div class="banner info"><span class="ic">⏳</span><span>${L('مفيش أوردر لسه النهارده','No order yet today')}</span></div><div class="note" style="text-align:center">${L('الصفحة بتتحدّث لوحدها أول ما الأوردر يتكتب.','The page updates by itself when the order is written.')}</div>`;return;}
   const tq=o.totalQty||0, td=supTotal();
-  const ver=orderVer(o), ex=SUP.exec||{}, editable0=opDay()===k;
-  if(editable0){
-    if((ex.ackAt||0)>=ver)h+=`<div class="banner good ack"><span class="ic">✅</span><span>إنت استلمت الأوردر الساعة ${esc(clock(ex.ackAt))}</span></div>`;
-    else h+=`${ex.ackAt?`<div class="banner bad"><span class="ic">⚠️</span><span>الأوردر اتعدّل بعد ما استلمته — راجعه ودوس استلمت تاني</span></div>`:''}<button class="ackbtn" id="ackbtn">✅ استلمت الأوردر</button>`;
-  }
-  if(tq>0&&td===0&&c.h>=REMIND_FROM&&c.h<DAY_START)h+=`<div class="banner warn"><span class="ic">⚠️</span><span>متنساش تسجّل النقلات اللي نفّذتها قبل الساعة 8 الصبح</span></div>`;
-  h+=`<div class="banner ${td>=tq?'good':'info'}"><span class="ic">🚚</span><span>المطلوب <b class="n">${tq}</b> عربية — نفّذت <b class="n">${td}</b></span></div>`;
-  const editable=opDay()===k;
+  if(editable&&!acked)h+=`${ex0.ackAt?`<div class="banner bad" style="font-size:15px;padding:8px 10px"><span class="ic">⚠️</span><span>${L('الأوردر اتعدّل بعد ما استلمته — راجعه ودوس استلمت تاني','The order changed after you received it — check it and press received again')}</span></div>`:''}<button class="ackbtn" id="ackbtn">✅ ${L('استلمت الأوردر','I received the order')}</button>`;
+  if(tq>0&&td===0&&c.h>=REMIND_FROM&&c.h<DAY_START)h+=`<div class="banner warn" style="font-size:15px;padding:8px 10px"><span class="ic">⚠️</span><span>${L('متنساش تسجّل النقلات اللي نفّذتها قبل الساعة 8 الصبح','Don\'t forget to record your trips before 8 AM')}</span></div>`;
   const groups=[];const gi={};
   for(const ln of o.lines){const key=ln.cid+'|'+ln.stid+'|'+(ln.note||'');if(!(key in gi)){gi[key]=groups.length;groups.push({c:ln.customer,st:ln.station,stid:ln.stid,note:ln.note||'',L:[]});}groups[gi[key]].L.push(ln);}
+  const trips=n=>LANG==='ar'?(n>=3&&n<=10?`${n} نقلات`:`${n} نقلة`):`${n} ${n===1?'trip':'trips'}`;
   for(const g of groups){
     const hr=SUP.hours[g.stid]||{}, late=deadlinePassed(k,hr.t);
-    const kzs=g.L.map(l=>(l.crushers||[]).join(' أو '));const sameKz=kzs.every(x=>x===kzs[0]);
+    const kz=[...new Set(g.L.flatMap(l=>l.crushers||[]))];
     let gq=0,gd=0;for(const ln of g.L){gq+=ln.qty;gd+=supDone(ln.id);}
     const gst=gd>=gq?'good':(late?'bad':'warn');
-    const eds=g.L.map(ln=>ln.editedAt&&(!o.createdAt||ln.editedAt>o.createdAt+60e3)?ln.editedAt:(ln.addedAt&&o.createdAt&&ln.addedAt>o.createdAt+60e3?ln.addedAt:0));const edT=Math.max(...eds,0);
-    h+=`<div class="scard st-${gst}">
-      ${edT?`<div style="text-align:left"><span class="ed">اتعدّل ${esc(clock(edT))}</span></div>`:''}
-      <div class="co">🏭 ${esc(g.c)}</div>
-      <div class="stn">📍 ${esc(g.st)}</div>
-      ${hr.t?`<div class="dl big ${late?'late':''}">⏰ آخر تحميل: ${esc(t12(hr.t))}${hr.note?' — '+esc(hr.note):''}</div>`:`<div class="dl big allday">⏰ المحطة شغالة 24 ساعة</div>`}
-      <div class="mtiles">${g.L.map(ln=>`<div class="mtile"><div class="mtn">${esc(ln.mat)}</div><div class="mtq n">${ln.qty}</div><div class="mtl">نقلة</div></div>`).join('')}</div>
-      ${g.note?`<div class="snote">📝 ${esc(g.note)}</div>`:''}
-      ${sameKz?`<div class="kz">🏔️ التحميل من: <b>${kzs[0]?esc(kzs[0]):'أي كسارة'}</b></div>`:`<div class="kz">🏔️ ${g.L.map(ln=>`${esc(ln.mat)}: <b>${(ln.crushers||[]).length?esc(ln.crushers.join(' أو ')):'أي كسارة'}</b>`).join(' — ')}</div>`}
-      <div class="done2"><div class="lb">نفّذت كام؟</div>`;
+    const edT=Math.max(0,...g.L.map(ln=>ln.editedAt&&(!o.createdAt||ln.editedAt>o.createdAt+60e3)?ln.editedAt:(ln.addedAt&&o.createdAt&&ln.addedAt>o.createdAt+60e3?ln.addedAt:0)));
+    const tmCls=gd>=gq?'g':(late?'rd':(hr.t?'a':'g'));
+    const tmTxt=hr.t?`${L('لحد','until')} ${esc(t12(hr.t))}${late&&gd<gq?' · '+L('فات','passed'):''}`:L('24 ساعة','24 hours');
+    h+=`<div class="crow st-${gst}">
+      <div class="cr1"><bdi class="crn" data-notr>${esc(g.c)} — ${esc(g.st)}</bdi>${g.note?`<span class="crnt" data-notr>${esc(g.note)}</span>`:''}${edT?`<span class="ed">${L('اتعدّل','Edited')} ${esc(clock(edT))}</span>`:''}</div>
+      <div class="crtags"><span class="tm ${tmCls}">⏰ ${tmTxt}</span><span class="kzc">🏔️ <span data-notr>${kz.length?esc(kz.join(L(' أو ',' or '))):''}</span>${kz.length?'':L('أي كسارة','any crusher')}</span></div>`;
     for(const ln of g.L){
       const d=supDone(ln.id);
-      const sc=d>=ln.qty?'good':(late?'bad':'warn');
-      h+=`<div class="xrow st-${sc}"><span class="xm">${esc(ln.mat)}</span>
-        <div class="big"><button class="minus" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''}>−</button><span class="v">${d}</span><button data-l="${ln.id}" data-d="1" ${!editable?'disabled':''}>+</button></div>
-        <span class="xo">من <b class="n">${ln.qty}</b>${d>=ln.qty?' ✅':''}</span></div>`;
+      h+=`<div class="mr"><span class="mq"><bdi data-notr>${esc(ln.mat)}</bdi> ${L('عدد','×')} ${trips(ln.qty)}</span>
+        <span class="mc"><span class="w">${L('نفّذت','done')}</span><button class="m" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''} aria-label="-1">−</button><b class="n">${d}</b><button data-l="${ln.id}" data-d="1" ${!editable?'disabled':''} aria-label="+1">+</button></span></div>`;
     }
-    const ast=gd>=gq?(gd>gq?`✅ خلص (+${gd-gq} زيادة)`:'✅ خلص'):(late?`❌ الميعاد فات — ناقص ${gq-gd}`:`⏳ فاضل ${gq-gd}`);
-    h+=`</div><div class="stt" style="color:var(--${gst==='warn'?'warn':gst})">${ast}</div>`;
     h+=`</div>`;
   }
-  h+=`<div class="saved" id="saved">${SUP.saving==='ok'?'✓ اتحفظ':SUP.saving==='busy'?'جاري الحفظ…':''}</div>`;
-  if(!editable)h+=`<div class="note" style="text-align:center">اليوم ده قفل، مينفعش تعدّل فيه.</div>`;
+  h+=`<div class="sumline">${L('المطلوب','Ordered')} <b class="n">${tq}</b> · ${L('نفّذت','Done')} <b class="n">${td}</b>${td<tq?` · ${L('فاضل','Left')} <b class="n">${tq-td}</b>`:' ✅'}</div>`;
+  h+=`<div class="saved" id="saved">${SUP.saving==='ok'?L('✓ اتحفظ','✓ Saved'):SUP.saving==='busy'?L('جاري الحفظ…','Saving…'):''}</div>`;
+  if(!editable)h+=`<div class="note" style="text-align:center">${L('اليوم ده قفل، مينفعش تعدّل فيه.','This day is closed, it can\'t be edited.')}</div>`;
   $('#main').innerHTML=h;
-  $('#main').querySelectorAll('.big button').forEach(b=>b.onclick=()=>bump(b.dataset.l,+b.dataset.d));
-  const ab=$('#ackbtn');if(ab)ab.onclick=async()=>{ab.disabled=true;ab.textContent='جاري…';const ok=await markExec({ackAt:Date.now(),seenAt:Date.now()});if(ok){beep();toast('تمام ✓ الإدارة عرفت إنك استلمت');}else toast('محصلش — اتأكد من النت وجرّب تاني',1);renderSupplier();};
+  $('#main').querySelectorAll('.mc button').forEach(b=>b.onclick=()=>bump(b.dataset.l,+b.dataset.d));
+  const ab=$('#ackbtn');if(ab)ab.onclick=async()=>{ab.disabled=true;ab.textContent=L('جاري…','…');const ok=await markExec({ackAt:Date.now(),seenAt:Date.now()});if(ok){beep();toast(L('تمام ✓ الإدارة عرفت إنك استلمت','OK ✓ the office knows you received it'));}else toast(L('محصلش — اتأكد من النت وجرّب تاني','Failed — check internet and try again'),1);renderSupplier();};
 }
 let saveT;
 function bump(lid,dl){
@@ -889,7 +998,7 @@ function renderMore(){
   let h=`<div class="menu">
    ${isAdmin()?'<button data-m="users">👤 المستخدمين (الموردين وصاحب الشركة)</button>':''}
    <button data-m="hours">⏰ مواعيد كل المحطات</button>
-   <button data-m="pw">🔑 تغيير كلمة السر</button>
+   <button data-m="pw" style="border:2px solid var(--brand2)">🔑 تغيير الباسورد بتاعي</button>
    ${isAdmin()?'<button data-m="backup">💾 تنزيل نسخة احتياطية من كل البيانات</button>':''}
    ${perm!=='granted'&&perm!=='na'?'<button data-m="notif">🔔 تفعيل الإشعارات على الجهاز ده</button>':'<div class="note" style="padding:10px">🔔 الإشعارات شغالة على الجهاز ده</div>'}
   </div>${isAdmin()?'<div id="accbox"><div class="empty">جاري تحميل الحسابات…</div></div>':''}<p class="note">الأسماء (الموردين والشركات والمحطات والكسارات) بتتحدّث من بيونير مع كل مزامنة.</p>`;
@@ -1116,6 +1225,7 @@ function csv(){
 }
 
 window.pioneerSeedCodes=async(list)=>{if(!isAdmin())throw new Error('admin only');const s=await getDocs(collection(db,'users'));const by={};s.forEach(x=>by[x.data().username]={uid:x.id,...x.data()});const out=[];for(const [un,code] of list){const u=by[un];if(!u){out.push(un+':missing');continue;}await setDoc(doc(db,'codes',u.uid),{username:un,name:u.name,sid:u.sid||null,code,updatedAt:serverTimestamp()});out.push(un+':ok');}return out.join(',');};
+applyLang();
 /* names import (used by the sync from Pioneer) */
 window.pioneerImportNames=async(obj)=>{if(!isAdmin())throw new Error('admin only');await setDoc(doc(db,'meta','names'),{...obj,updatedAt:serverTimestamp()});NAMES=obj;render();return 'ok';};
 window.pioneerExport=async(from,to)=>{const qo=query(collection(db,'orders'),where('dayNum','>=',dnum(from)),where('dayNum','<=',dnum(to)));const qe=query(collection(db,'exec'),where('dayNum','>=',dnum(from)),where('dayNum','<=',dnum(to)));const [a,b]=await Promise.all([getDocs(qo),getDocs(qe)]);const O=[],E=[];a.forEach(x=>O.push(x.data()));b.forEach(x=>E.push(x.data()));return JSON.stringify({orders:O,exec:E});};
