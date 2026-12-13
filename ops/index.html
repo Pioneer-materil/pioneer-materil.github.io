@@ -269,13 +269,14 @@ details.msec summary h3{margin:0}
 .crtags .tm,.crtags .kzc{font-size:15.5px;font-weight:800;border-radius:8px;padding:2px 9px}
 .tm.g{background:#EAF3DE;color:#27500A}.tm.a{background:#FAEEDA;color:#633806}.tm.rd{background:#FCEBEB;color:#791F1F}
 .kzc{background:#EEEDFE;color:#3C3489}
-.mr{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed var(--line)}
+.mr{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed var(--line);flex-wrap:wrap}
 .mr .mq{font-size:20px;font-weight:800;color:var(--brand)}
 .mc{display:flex;align-items:center;gap:5px}
 .mc .w{font-size:13px;color:var(--muted)}
 .mc button{width:40px;height:40px;border-radius:10px;border:0;background:var(--brand2);color:#fff;font-size:24px;font-weight:800;touch-action:manipulation}
 .mc button.m{background:#8a97a8}
 .mc button:disabled{opacity:.35}
+.capn{flex-basis:100%;order:9;text-align:start;font-size:14px;font-weight:700;color:#1a7f37;margin-top:4px}
 .mc b{font-size:22px;font-weight:800;min-width:26px;text-align:center}
 .sumline{text-align:center;font-size:16px;color:var(--muted);margin:6px 0}
 .sumline b{color:var(--fg);font-size:19px}
@@ -377,7 +378,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261212222230';
+const BUILD='20261213221953';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)location.reload();}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
@@ -406,7 +407,7 @@ function clock(ms){if(!ms)return '';const c=cairo(new Date(ms));const hh=c.h%12|
 function deadlinePassed(k,t){if(!t)return false;const [h,mi]=t.split(':').map(Number);const cur=opDay();if(dnum(cur)>dnum(k))return true;if(cur!==k)return false;const c=cairo();const mins=x=>((x.h-DAY_START+24)%24)*60+x.mi;return mins(c)>=mins({h,mi});}
 function weekStart(k){const [y,m,d]=k.split('-').map(Number);const wd=new Date(Date.UTC(y,m-1,d)).getUTCDay();return addDays(k,-((wd+1)%7));} // Saturday
 
-const DICT={"ادخل بـ":"Log in with","(مكتوب في الورقة).":"(written on paper).","كود 6 أرقام":"6-digit code","الاسم اللي يظهر":"Display name",
+const DICT={"ابعت الأوردر واتساب":"Send order on WhatsApp","موافقة على الكل":"Approve all","مستني موافقتك على الأوردر اللي قبله":"waiting for your approval of the previous order","نفّذ":"did","وافق عشان يظهرله أوردر النهارده":"Approve so today's order shows for him","رقم المورد مش متسجل — سجّله من المزيد ← حسابات الموردين عشان الرسالة تروحله على طول.":"Supplier phone not saved — add it in More ← Supplier accounts so the message goes straight to him.","اتوافق على الكل":"All approved","اتفتح له الأوردر":"order unlocked","ادخل بـ":"Log in with","(مكتوب في الورقة).":"(written on paper).","كود 6 أرقام":"6-digit code","الاسم اللي يظهر":"Display name",
 "تنزيل / 🖨️ طباعة":"Download / 🖨️ Print","اسم المستخدم (إنجليزي)":"Username (English)","غيّرها مرة عشان تتحفظ":"change it once to save it",
 "اكتب كلمة السر تاني":"Type the password again","كلمة السر (6 على الأقل)":"Password (6+ characters)","رقم":"no.",
 "افتح المزيد ← المستخدمين ← 👁 إظهار الأكواد، وهتلاقي كلمة سرك.":"Open More ← Users ← 👁 Show codes, and you will find your password.",
@@ -659,7 +660,7 @@ function renderSupplier(){
   if(SUP.newDay&&Date.now()-SUP.newDay<10*60e3)h+=`<div class="banner info"><span class="ic">🆕</span><span>${L('ده أوردر النهارده الجديد','This is today\'s new order')}</span></div>`;
   if(!SUP.loaded){$('#main').innerHTML=h+`<div class="empty">${L('جاري التحميل…','Loading…')}</div>`;return;}
   if(SUP.locked){
-    h+=`<div class="banner bad"><span class="ic">🔒</span><span>${L('أوردر النهارده مقفول.','Today\'s order is locked.')}<br>${L('مسجّلتش أي نقلات في الأوردر اللي فات','You recorded no trips on the last order')}${SUP.prevKey?` (${esc(arDay(SUP.prevKey))})`:''}.<br>${L('اتبعت طلب للإدارة، استنى الموافقة.','A request was sent to the office, wait for approval.')}</span></div>`;
+    h+=`<div class="banner bad"><span class="ic">🔒</span><span>${L('أوردر النهارده هيظهر بعد ما الإدارة توافق على الأوردر اللي فات','Today\'s order will show after the office approves your last order')}${SUP.prevKey?` (${esc(arDay(SUP.prevKey))})`:''}.<br>${L('اتبعت طلب للإدارة.','A request was sent to the office.')}</span></div>`;
     h+=`<div class="note" style="text-align:center">${L('الصفحة بتتحدّث لوحدها أول ما الإدارة توافق.','The page updates by itself once approved.')}</div>`;
     $('#main').innerHTML=h;return;
   }
@@ -685,7 +686,7 @@ function renderSupplier(){
     for(const ln of g.L){
       const d=supDone(ln.id);
       h+=`<div class="mr"><span class="mq"><bdi data-notr>${esc(ln.mat)}</bdi> ${L('عدد','×')} ${trips(ln.qty)}</span>
-        <span class="mc"><span class="w">${L('نفّذت','done')}</span><button class="m" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''} aria-label="-1">−</button><b class="n">${d}</b><button data-l="${ln.id}" data-d="1" ${!editable?'disabled':''} aria-label="+1">+</button></span></div>`;
+        <span class="mc"><span class="w">${L('نفّذت','done')}</span><button class="m" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''} aria-label="-1">−</button><b class="n">${d}</b><button data-l="${ln.id}" data-d="1" ${!editable||d>=ln.qty?'disabled':''} aria-label="+1">+</button></span>${editable&&d>=ln.qty?`<span class="capn">✓ ${L('خلص المطلوب — لو فيه زيادة كلّم الإدارة تزوّد الأوردر','Order complete — if you did more, ask the office to raise the order')}</span>`:''}</div>`;
     }
     h+=`</div>`;
   }
@@ -699,6 +700,7 @@ function renderSupplier(){
 let saveT;
 function bump(lid,dl){
   if(opDay()!==SUP.day){toast('اليوم ده قفل',1);return;}
+  if(dl>0){const ln=((SUP.order&&SUP.order.lines)||[]).find(l=>l.id===lid);if(ln&&supDone(lid)>=ln.qty){toast(L('ده المطلوب كله. لو نفّذت أكتر كلّم الإدارة تزوّد الأوردر، وبعدين سجّل','That is the full order. If you did more, ask the office to raise the order, then record it'),1);return;}}
   const done={...((SUP.exec&&SUP.exec.done)||{})};done[lid]=Math.max(0,(done[lid]||0)+dl);
   SUP.exec={...(SUP.exec||{}),done};SUP.dirty=true;SUP.saving='busy';renderSupplier();
   clearTimeout(saveT);saveT=setTimeout(saveExec,700);
@@ -720,7 +722,8 @@ function startAdmin(){
   unsubs.push(onSnapshot(qO,s=>{S.orders={};S.prevOrders={};s.forEach(x=>{const d=x.data();(d.dayKey===D?S.orders:S.prevOrders)[d.sid]=d;});touched();render();},e=>toast('خطأ في التحميل: '+e.code,1)));
   unsubs.push(onSnapshot(qE,s=>{S.exec={};S.prevExec={};s.forEach(x=>{const d=x.data();(d.dayKey===D?S.exec:S.prevExec)[d.sid]=d;});touched();render();},()=>{}));
   unsubs.push(onSnapshot(doc(db,'days',D),s=>{S.hours=s.exists()?(s.data().hours||{}):{};render();},()=>{}));
-  unsubs.push(onSnapshot(collection(db,'sup'),s=>{S.sups={};s.forEach(x=>S.sups[x.id]=x.data());render();},()=>{}));
+  unsubs.push(onSnapshot(collection(db,'sup'),s=>{S.sups={};s.forEach(x=>{S.sups[x.id]=x.data();});render();},()=>{}));
+  getDocs(collection(db,'users')).then(s=>{USERS=[];s.forEach(x=>USERS.push({uid:x.id,...x.data()}));}).catch(()=>{});
   let first=true;
   unsubs.push(onSnapshot(collection(db,'requests'),s=>{
     const old=S.requests;S.requests={};s.forEach(x=>S.requests[x.id]=x.data());
@@ -733,25 +736,25 @@ const supName=sid=>(NAMES.suppliers.find(s=>s.id===sid)||{}).name||S.orders[sid]
 function execDone(sid,lid,prev){const e=(prev?S.prevExec:S.exec)[sid];return (e&&e.done&&e.done[lid])||0;}
 function supStats(sid,prev){const o=(prev?S.prevOrders:S.orders)[sid];const e=(prev?S.prevExec:S.exec)[sid];let q=0,d=0,short=0,over=0;for(const ln of (o&&o.lines)||[]){if(!passF(ln))continue;const x=(e&&e.done&&e.done[ln.id])||0;q+=ln.qty;d+=x;if(x<ln.qty)short+=ln.qty-x;else over+=x-ln.qty;}return {q,d,short,over,has:!!o,total:e?e.total||0:0,tq:o?o.totalQty||0:0};}
 // suppliers whose given order (by key) needs approval: has qty, recorded 0, not approved
-function needsApproval(o,e){return o&&(o.totalQty||0)>0&&!(o.approved)&&!(e&&(e.total||0)>0);}
+function needsApproval(o,e){return o&&(o.totalQty||0)>0&&!(o.approved);}
 function alertsList(){
   const L=[];
-  for(const sid in S.requests){const r=S.requests[sid];L.push({lv:'bad',sid,key:null,req:true,text:`<b>${esc(r.name)}</b> بيحاول يفتح أوردر ${esc(arDay(r.dayKey))} — مسجّلش نقلات في الأوردر اللي قبله`});}
+  for(const sid in S.requests){const r=S.requests[sid];L.push({lv:'bad',sid,key:null,req:true,text:`<b>${esc(r.name)}</b> بيحاول يفتح أوردر ${esc(arDay(r.dayKey))} — مستني موافقتك على الأوردر اللي قبله`});}
   const today=opDay(), c=cairo();
   if(S.day===today){
-    for(const sid in S.prevOrders){if(S.requests[sid])continue;const o=S.prevOrders[sid];if(needsApproval(o,S.prevExec[sid]))L.push({lv:'warn',sid,key:o.dayKey,text:`<b>${esc(supName(sid))}</b> ساب أوردر ${esc(arDay(o.dayKey))} صفر — أوردر النهارده مقفول عليه لحد ما توافق`});}
+    for(const sid in S.prevOrders){if(S.requests[sid])continue;const o=S.prevOrders[sid];if(needsApproval(o,S.prevExec[sid])){const e=S.prevExec[sid]||{};const d=e.total||0;L.push({lv:d===0?'bad':'warn',sid,key:o.dayKey,text:`<b>${esc(supName(sid))}</b> — أوردر ${esc(arDay(o.dayKey))}: نفّذ <b class="n">${d}</b> من <b class="n">${o.totalQty||0}</b>. وافق عشان يظهرله أوردر النهارده`});}}
     if(c.h>=REMIND_FROM&&c.h<DAY_START)for(const sid in S.orders){const st=supStats(sid);if(st.tq>0&&st.total===0)L.push({lv:'info',sid,text:`<b>${esc(supName(sid))}</b> لسه مسجّلش أي نقلات النهارده`});}
   }
   return L;
 }
-async function approve(sid,key){
+async function approve(sid,key,quiet){
   if(!isAdmin())return;
   try{
     let k=key;
     if(!k){const sp=S.sups[sid];const r=S.requests[sid];k=((sp&&sp.keys)||[]).filter(x=>x<(r?r.dayKey:opDay())).sort().pop();}
     if(k)await updateDoc(doc(db,'orders',`${k}_${sid}`),{approved:true,approvedAt:serverTimestamp(),approvedBy:ME.username});
     if(S.requests[sid])await deleteDoc(doc(db,'requests',sid));
-    toast('تمام ✓ اتفتح له الأوردر');
+    if(!quiet)toast(L('تمام ✓ اتفتح له أوردر النهارده','Done ✓ today\'s order is unlocked'));
   }catch(e){toast('محصلش: '+e.code,1);}
 }
 function renderBell(){
@@ -855,7 +858,8 @@ function renderHome(){
   let h=`<div class="bar">${dayNav()}</div>`;
   h+=filterBar();
   const AL=alertsList();
-  if(AL.length)h+=`<div class="board"><ul class="ins">${AL.map(alertLi).join('')}</ul></div>`;
+  const apAll=AL.filter(a=>a.lv!=='info'&&a.sid);
+  if(AL.length)h+=`<div class="board">${isAdmin()&&apAll.length>1?`<div style="display:flex;justify-content:flex-end;padding-top:8px"><button class="btn ok" id="apall">✓ موافقة على الكل (${apAll.length})</button></div>`:''}<ul class="ins">${AL.map(alertLi).join('')}</ul></div>`;
   h+=summaryCard(T);
   const noOrders=!Object.keys(S.orders).length;
   if(noOrders&&isAdmin())h+=`<div class="banner info" style="justify-content:space-between;flex-wrap:wrap"><span>مفيش أوردرات لسه في اليوم ده</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="newo">＋ أوردر جديد</button><button class="btn" id="copyall">نسخ أوردرات آخر يوم</button></span></div>`;
@@ -876,6 +880,7 @@ function renderHome(){
   $('#main').innerHTML=h;
   bindDayNav();bindFilters();bindApprove($('#main'));bindSummary();
   $('#main').querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>go('sup',b.dataset.sup));
+  const aa=$('#apall');if(aa)aa.onclick=async()=>{aa.disabled=true;for(const a of apAll)await approve(a.sid,a.key,true);toast('تمام ✓ اتوافق على الكل');};
   const n=$('#newo');if(n)n.onclick=()=>orderSheet(null);const ca=$('#copyall');if(ca)ca.onclick=copyAll;
 }
 
