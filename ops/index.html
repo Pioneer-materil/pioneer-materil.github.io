@@ -406,8 +406,9 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261214213633';
-async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();location.reload();}}catch(e){}}
+const BUILD='20261214214548';
+function freshReload(b){try{const u=new URL(location.href);if(u.searchParams.get('v')===b){return;}u.searchParams.set('v',b);location.replace(u.toString());}catch(e){location.reload();}}
+async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();freshReload(m[1]);}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
 const DAY_START=8;          // operating day 8:00 → 8:00
@@ -643,13 +644,7 @@ onAuthStateChanged(auth,async u=>{
 /* names carried with the page (from Pioneer + the cement files); the admin's own session saves them once per new version */
 const NAMES_SEED={"v": "2026-12-14b", "stone": {"suppliers": [{"id": "14", "name": "محمد همام"}, {"id": "15", "name": "وليد فتحي"}, {"id": "16", "name": "محمود ناقل الصف"}, {"id": "17", "name": "علي حسن محمد"}, {"id": "18", "name": "محمد العطار"}, {"id": "19", "name": "محمد الطبال"}, {"id": "20", "name": "خالد المنشاوي"}, {"id": "21", "name": "مهند البلتاجي"}], "customers": [{"id": "1", "name": "بيتر مكس", "stations": [{"id": "1", "name": "بيتر مكس ( التجمع )", "short": "التجمع"}, {"id": "2", "name": "بيتر مكس ( العاصمة )", "short": "العاصمة"}, {"id": "3", "name": "بيتر مكس ( زايد ) عدسه", "short": "زايد عدسه"}, {"id": "4", "name": "بيتر مكس ( زايد )", "short": "زايد"}, {"id": "5", "name": "بيتر مكس ( العاصمة ) عدسه", "short": "العاصمة عدسه"}, {"id": "11", "name": "بيتر مكس ( العاشر )", "short": "العاشر"}, {"id": "12", "name": "بيتر مكس ( اكتوبر )", "short": "اكتوبر"}]}, {"id": "2", "name": "اكسبريس", "stations": [{"id": "7", "name": "اكسبريس (العاصمة)", "short": "العاصمة"}]}, {"id": "3", "name": "الصعيد", "stations": [{"id": "8", "name": "بروكس الصعيد", "short": "بروكس الصعيد"}]}, {"id": "4", "name": "انفينتي", "stations": [{"id": "9", "name": "بور سعيد انفينتي", "short": "بور سعيد انفينتي"}]}, {"id": "5", "name": "ايجي مكس", "stations": [{"id": "10", "name": "ايجي مكس أكتوبر", "short": "ايجي مكس أكتوبر"}]}, {"id": "6", "name": "جالف", "stations": [{"id": "13", "name": "جالف", "short": "جالف"}, {"id": "14", "name": "جالف مدينتي", "short": "جالف مدينتي"}]}, {"id": "7", "name": "جي بي", "stations": [{"id": "15", "name": "جي بي السخنة", "short": "جي بي السخنة"}]}, {"id": "8", "name": "جيلاني", "stations": [{"id": "16", "name": "جيلاني", "short": "جيلاني"}]}, {"id": "9", "name": "حسن العرباوي", "stations": [{"id": "17", "name": "سن 6 حسن العرباوي", "short": "سن 6 حسن العرباوي"}, {"id": "27", "name": "موقع بروكس حسن", "short": "موقع بروكس حسن"}]}, {"id": "10", "name": "ريلاينس", "stations": [{"id": "18", "name": "ريلاينس ( راس الحكمة )", "short": "راس الحكمة"}, {"id": "19", "name": "jv", "short": "jv"}, {"id": "20", "name": "jv جلالة", "short": "jv جلالة"}, {"id": "21", "name": "ريلاينس ( التجمع )", "short": "التجمع"}, {"id": "22", "name": "ريلاينس ( العاصمة )", "short": "العاصمة"}, {"id": "28", "name": "ريلاينس الرحاب", "short": "ريلاينس الرحاب"}]}, {"id": "11", "name": "شريف العطار", "stations": [{"id": "23", "name": "العبور الجديدة", "short": "العبور الجديدة"}, {"id": "24", "name": "بدر", "short": "بدر"}]}, {"id": "12", "name": "فيلو مكس", "stations": [{"id": "25", "name": "فيلو مكس ( العاصمة )", "short": "العاصمة"}, {"id": "26", "name": "فيلو مكس ( مدينتي )", "short": "مدينتي"}]}, {"id": "14", "name": "جالف يوسف", "stations": [{"id": "30", "name": "جالف مدينتي", "short": "جالف مدينتي"}]}, {"id": "15", "name": "عمرو البدري", "stations": [{"id": "31", "name": "عمرو البدري", "short": "عمرو البدري"}]}, {"id": "16", "name": "سليم", "stations": [{"id": "32", "name": "سليم", "short": "سليم"}]}, {"id": "17", "name": "ديمكس", "stations": [{"id": "33", "name": "ديمكس ( القطامية )", "short": "القطامية"}, {"id": "34", "name": "ديمكس ( أبو رواش )", "short": "أبو رواش"}]}, {"id": "18", "name": "الصلبة", "stations": [{"id": "35", "name": "الصلبة ( العاصمة )", "short": "العاصمة"}]}], "crushers": [{"id": "1", "name": "أبو علي"}, {"id": "2", "name": "الاخلاص"}, {"id": "4", "name": "ميد ستريد"}, {"id": "5", "name": "محمد الندا"}, {"id": "8", "name": "ريدي روكس"}, {"id": "9", "name": "رويال الجلاله"}, {"id": "10", "name": "الوليد"}, {"id": "11", "name": "هيرمز"}], "materials": [{"id": "سن1", "name": "سن 1"}, {"id": "سن2", "name": "سن 2"}, {"id": "عدسه", "name": "عدسة"}, {"id": "سن", "name": "سن"}, {"id": "سن 6", "name": "سن 6"}]}, "cement": {"suppliers": [{"id": "c1", "name": "احمد سيمكس", "en": "Ahmed (Cemex)", "un": "cemex"}, {"id": "c2", "name": "فانتوم", "en": "Phantom", "un": "phantom"}, {"id": "c3", "name": "بنيان", "en": "Bonyan", "un": "bonyan"}, {"id": "c4", "name": "محمود لافارج", "en": "Mahmoud (Lafarge)", "un": "lafarge"}, {"id": "c5", "name": "عمر غانم", "en": "Omar Ghanem", "un": "omar"}, {"id": "c6", "name": "تبع يوسف", "en": "Youssef team", "un": "youssef"}, {"id": "c7", "name": "احمد حسن", "en": "Ahmed Hassan", "un": "ahmedh"}, {"id": "c8", "name": "احمد سليم", "en": "Ahmed Selim", "un": "selim"}, {"id": "c9", "name": "سينا", "en": "Sina", "un": "sina"}], "factories": [{"id": "وطنية بني سويف", "name": "وطنية بني سويف", "en": "Wataniya Beni Suef"}, {"id": "السويس", "name": "السويس", "en": "Suez"}, {"id": "لافارج", "name": "لافارج", "en": "Lafarge"}, {"id": "سيمكس", "name": "سيمكس", "en": "Cemex"}, {"id": "سيناء", "name": "سيناء", "en": "Sinai"}, {"id": "وطنية العريش", "name": "وطنية العريش", "en": "Wataniya El Arish"}], "customers": [{"id": "5", "name": "ايجي مكس", "stations": [{"id": "cs1", "short": "التجمع", "name": "ايجي مكس ( التجمع )"}, {"id": "cs2", "short": "زايد", "name": "ايجي مكس ( زايد )"}, {"id": "cs3", "short": "رفح", "name": "ايجي مكس ( رفح )", "en": "Rafah"}]}, {"id": "4", "name": "انفينتي", "stations": [{"id": "cs4", "short": "العاصمة", "name": "انفينتي ( العاصمة )"}]}]}};
 let seeded=false;
-async function seedNames(){
-  if(seeded||!isAdmin())return;seeded=true;
-  try{
-    const m=await getDoc(doc(db,'meta','names'));const cur=m.exists()?m.data():{};
-    if(cur.seedV!==NAMES_SEED.v)await setDoc(doc(db,'meta','names'),{...NAMES_SEED.stone,seedV:NAMES_SEED.v,updatedAt:serverTimestamp()});
-    const c=await getDoc(doc(db,'meta','names_cement'));const cc=c.exists()?c.data():{};
-    if(cc.seedV!==NAMES_SEED.v){
+function mergeCemSeed(cc){
       const sd=NAMES_SEED.cement||{};const out={...cc};delete out.updatedAt;
       const sups=[...(cc.suppliers||[])];const ids=new Set(sups.map(x=>x.id));let n=0;const nid=()=>{do{n++;}while(ids.has('c'+n));ids.add('c'+n);return 'c'+n;};
       for(const x of sd.suppliers||[])if(!sups.some(y=>y.name===x.name)){const it={...x};if(ids.has(it.id))it.id=nid();else ids.add(it.id);sups.push(it);}
@@ -657,17 +652,31 @@ async function seedNames(){
       const cus=JSON.parse(JSON.stringify(cc.customers||[]));const stIds=new Set();cus.forEach(c=>(c.stations||[]).forEach(x=>stIds.add(String(x.id))));
       for(const c of sd.customers||[]){let t=cus.find(y=>y.id===c.id);if(!t){t={id:c.id,name:c.name,stations:[]};cus.push(t);}
         for(const st of c.stations||[]){if(t.stations.some(y=>y.short===st.short))continue;let id=st.id,k=1;while(stIds.has(id))id='cs'+(++k+100);stIds.add(id);t.stations.push({...st,id});}}
-      await setDoc(doc(db,'meta','names_cement'),{...out,suppliers:sups,factories:fac,customers:cus,seedV:NAMES_SEED.v,updatedAt:serverTimestamp()});
+      return {...out,suppliers:sups,factories:fac,customers:cus,seedV:NAMES_SEED.v};
+}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+async function seedNames(){
+  if(seeded||!isAdmin())return false;seeded=true;let wrote=false;
+  try{
+    const m=await getDoc(doc(db,'meta','names'));const cur=m.exists()?m.data():{};
+    if(cur.seedV!==NAMES_SEED.v){await setDoc(doc(db,'meta','names'),{...NAMES_SEED.stone,seedV:NAMES_SEED.v,updatedAt:serverTimestamp()});wrote=true;}
+    const c=await getDoc(doc(db,'meta','names_cement'));const cc=c.exists()?c.data():{};
+    if(cc.seedV!==NAMES_SEED.v){
+      const mg=mergeCemSeed(cc);
+      await setDoc(doc(db,'meta','names_cement'),{...mg,updatedAt:serverTimestamp()});wrote=true;
     }
   }catch(e){console.warn('seed',e);}
+  return wrote;
 }
 async function loadNames(){
-  await seedNames();
+  seedNames().then(w=>{if(w&&DIVSEL&&ME&&ME.role!=='supplier')loadNames().then(()=>{regNames();render(true);}).catch(()=>{});}).catch(()=>{});
   let st={suppliers:[],customers:[],crushers:[],materials:[]};
-  try{const n=await getDoc(doc(db,'meta','names'));if(n.exists())st={...st,...n.data()};}catch(e){}
+  try{const n=await withTimeout(getDoc(doc(db,'meta','names')),10000);if(n.exists())st={...st,...n.data()};}catch(e){}
+  if(st.seedV!==NAMES_SEED.v)st={...st,...NAMES_SEED.stone};
   STONE_NAMES=st;
   if(DIV!=='cement'){NAMES=st;return;}
-  let c={};try{const n=await getDoc(doc(db,'meta','names_cement'));if(n.exists())c=n.data();}catch(e){}
+  let c={};try{const n=await withTimeout(getDoc(doc(db,'meta','names_cement')),10000);if(n.exists())c=n.data();}catch(e){}
+  if(c.seedV!==NAMES_SEED.v)c=mergeCemSeed(c);
   CEM_RAW=c;
   NAMES={suppliers:c.suppliers||[],customers:mergeCus(st.customers||[],c.customers||[]),crushers:c.factories||[],materials:CEM_MATS.map(n=>({id:n,name:n}))};
 }
@@ -678,9 +687,12 @@ function showDivChip(){const b=$('#divbtn');document.body.classList.toggle('hasd
   b.hidden=false;b.innerHTML=`${DIVS[DIV].ic} ${esc(divName())} <span class="sw">⇄</span><span class="badge" id="divbadge" hidden></span>`;}
 function enterDiv(d){DIVSEL=d;DIV=d;
   Object.assign(S,{orders:{},exec:{},prevOrders:{},prevExec:{},requests:{},hours:{},sups:{},view:'home',sid:null,filters:{}});
-  window.scrollTo(0,0);start(true);}
+  window.scrollTo(0,0);
+  $('#main').innerHTML=`<div class="empty" style="padding:60px 10px;font-size:20px">${DIVS[d].ic} ${L('جاري فتح','Opening')} ${esc(divName(d))}…</div>`;
+  start(true).catch(e=>{toast(L('محصلش فتح — ','Could not open — ')+(e&&(e.code||e.message)||e),1);DIVSEL=null;showGroup();});}
 function toGroup(){DIVSEL=null;document.body.classList.remove('hasdiv');stopAll();showGroup();}
 $('#divbtn').onclick=()=>{if(isStaff())toGroup();};
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;const m=r&&(r.code||r.message)||String(r);if(/timeout|offline|unavailable/i.test(m))toast(L('النت ضعيف — جرّب تاني','Weak connection — try again'),1);else console.warn('unhandled',m);});
 async function showGroup(){
   stopAll();S.view='group';
   $('#divbtn').hidden=true;$('#backbtn').hidden=true;$('#crumb').textContent='';$('#bellbtn').hidden=true;$('#npanel').hidden=true;
