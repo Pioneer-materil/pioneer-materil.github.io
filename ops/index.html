@@ -403,9 +403,9 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261214205108';
+const BUILD='20261214205732';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();location.reload();}}catch(e){}}
-setInterval(checkUpdate,120000);setTimeout(checkUpdate,4000);
+setInterval(checkUpdate,120000);setTimeout(checkUpdate,1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
 const DAY_START=8;          // operating day 8:00 → 8:00
 const REMIND_FROM=6;        // remind suppliers from 6:00 AM (before the day closes at 8)
@@ -689,7 +689,7 @@ async function start(force){
 setInterval(()=>{if(!ME)return;tick();},30000);
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}
-  if(!ME)return;if(DIVSEL&&ME.role!=='supplier'&&hiddenAt&&Date.now()-hiddenAt>20*60e3){DIVSEL=null;document.body.classList.remove('hasdiv');}
+  if(!ME)return;if(DIVSEL&&ME.role!=='supplier'&&hiddenAt&&Date.now()-hiddenAt>60e3){DIVSEL=null;document.body.classList.remove('hasdiv');}
   hiddenAt=0;start(true);});
 window.addEventListener('pageshow',e=>{if(e.persisted&&ME)start(true);});
 window.addEventListener('online',()=>{if(ME)start(true);});
