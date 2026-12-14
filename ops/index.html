@@ -322,7 +322,8 @@ details.msec summary h3{margin:0}
 .gtile .gs{font-size:14px;color:var(--fg);margin-top:4px}
 .gtile .gbad{display:inline-block;background:#fde8e8;color:var(--bad);border-radius:8px;padding:1px 8px;font-weight:800;margin-top:3px}
 .gtile .ga{font-size:30px;color:var(--muted)}
-.g-stone{border-inline-start:8px solid #8a6d3b}.g-cement{border-inline-start:8px solid #6b7c93}
+.g-stone{border-inline-start:8px solid #8a6d3b}.g-all{border-inline-start:8px solid #16324f}.g-all .gi{font-size:30px;letter-spacing:-6px}
+.divhead{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:800;color:var(--brand);margin:14px 2px 6px}.divhead span{font-size:14px;font-weight:600;color:var(--muted)}.g-cement{border-inline-start:8px solid #6b7c93}
 .cemt button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15}
 .cemt button small{font-size:11px;font-weight:600;opacity:.8}
 .cemm{font-size:19px}
@@ -434,7 +435,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261214222746';
+const BUILD='20261214230315';
 function freshReload(b){try{const u=new URL(location.href);if(u.searchParams.get('v')===b){return;}u.searchParams.set('v',b);location.replace(u.toString());}catch(e){location.reload();}}
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();freshReload(m[1]);}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,1500);
@@ -576,14 +577,19 @@ let NAMES={suppliers:[],customers:[],crushers:[],materials:[]};
 /* group of companies: stone (سن) and cement (أسمنت) — same screens, separate data */
 let DIV='stone', DIVSEL=(()=>{try{const k=JSON.parse(sessionStorage.getItem('po_div_keep')||'null');sessionStorage.removeItem('po_div_keep');sessionStorage.removeItem('po_div');return k&&Date.now()-k.t<60000?k.d:null;}catch(e){return null;}})();
 function keepDiv(){try{if(DIVSEL)sessionStorage.setItem('po_div_keep',JSON.stringify({d:DIVSEL,t:Date.now()}));}catch(e){}}
-const DIVS={stone:{ar:'سن',en:'Gravel',ic:'🪨'},cement:{ar:'أسمنت',en:'Cement',ic:'🏭'}};
+const DIVS={stone:{ar:'سن',en:'Gravel',ic:'🪨'},cement:{ar:'أسمنت',en:'Cement',ic:'🏭'},all:{ar:'سن وأسمنت',en:'Gravel & Cement',ic:'🪨🏭'}};
+let SUPDIV={},STDIV={};
+const isAll=()=>DIV==='all';
+const divOf=sid=>SUPDIV[sid]||(String(sid).startsWith('c')?'cement':'stone');
+const CS=(n,sid)=>isAll()?CX(divOf(sid),n):C(n);
+const CSt=(n,stid)=>isAll()?CX(STDIV[stid]||'stone',n):C(n);
 const DCOLS=new Set(['orders','exec','days','sup','requests']);
 const C=n=>DIV==='cement'&&DCOLS.has(n)?'c_'+n:n;
 const CX=(d,n)=>d==='cement'?'c_'+n:n;
 const isCem=()=>DIV==='cement';
 const KZ1=()=>isCem()?'مصنع':'كسارة', KZN=()=>isCem()?'المصانع':'الكسارات', KZI=()=>isCem()?'🏭':'🏔️';
 const divName=d=>L(DIVS[d||DIV].ar,DIVS[d||DIV].en);
-const inDiv=u=>u.role!=='supplier'||(u.div||'stone')===DIV;
+const inDiv=u=>u.role!=='supplier'||DIV==='all'||(u.div||'stone')===DIV;
 const CEM_TYPES=[['CEM I','بورتلاندي عادي'],['CEM II','بورتلاندي مخلوط'],['CEM III','خبث الأفران العالية'],['CEM IV','بوزولاني'],['CEM V','مركب']];
 const CEM_CLS=['32.5 N','32.5 R','42.5 N','42.5 R','52.5 N','52.5 R'];
 const CEM_MATS=CEM_TYPES.flatMap(([t])=>CEM_CLS.map(k=>t+' '+k));
@@ -648,7 +654,7 @@ async function changePw(){
 $('#logoutbtn').onclick=async()=>{stopAll();DIVSEL=null;await signOut(auth);};
 $('#refbtn').onclick=()=>{const b=$('#refbtn');const o=b.innerHTML;b.innerHTML='<span class="spinning">⟳</span>';start(true).finally(()=>setTimeout(()=>{b.innerHTML=o;},600));};
 $('#home').onclick=()=>{if(isStaff())go('home');};
-$('#backbtn').onclick=()=>go('home');
+$('#backbtn').onclick=()=>{if(BACKALL){BACKALL=false;enterDiv('all');}else go('home');};
 $('#bellbtn').onclick=()=>{const p=$('#npanel');p.hidden=!p.hidden;renderBell();};
 
 onAuthStateChanged(auth,async u=>{
@@ -710,43 +716,50 @@ async function loadNames(){
   try{const n=await withTimeout(getDoc(doc(db,'meta','names')),10000);if(n.exists())st={...st,...n.data()};}catch(e){}
   if(st.seedV!==NAMES_SEED.v)st={...st,...NAMES_SEED.stone};
   STONE_NAMES=st;
-  if(DIV!=='cement'){NAMES=st;return;}
+  if(DIV==='stone'){NAMES=st;return;}
   let c={};try{const n=await withTimeout(getDoc(doc(db,'meta','names_cement')),10000);if(n.exists())c=n.data();}catch(e){}
   if(c.seedV!==NAMES_SEED.v)c=mergeCemSeed(c);
   CEM_RAW=c;
-  NAMES={suppliers:c.suppliers||[],customers:c.customers||[],crushers:c.factories||[],materials:CEM_MATS.map(n=>({id:n,name:n}))};
+  const CN={suppliers:c.suppliers||[],customers:c.customers||[],crushers:c.factories||[],materials:CEM_MATS.map(n=>({id:n,name:n}))};
+  if(DIV==='cement'){NAMES=CN;return;}
+  SUPDIV={};STDIV={};
+  for(const x of st.suppliers||[])SUPDIV[x.id]='stone';for(const x of CN.suppliers)SUPDIV[x.id]='cement';
+  for(const c0 of st.customers||[])for(const x of c0.stations||[])STDIV[x.id]='stone';for(const c0 of CN.customers)for(const x of c0.stations||[])STDIV[x.id]='cement';
+  NAMES={suppliers:[...(st.suppliers||[]),...CN.suppliers],customers:[...(st.customers||[]),...CN.customers],crushers:[...(st.crushers||[]),...CN.crushers],materials:[...(st.materials||[]),...CN.materials]};
 }
 function mergeCus(a,b){const out=a.map(c=>({...c,stations:[...(c.stations||[])]}));
   for(const c of b){const ex=out.find(x=>x.id===c.id);if(ex){for(const st of c.stations||[])if(!ex.stations.find(y=>y.id===st.id))ex.stations.push({...st,cem:true});}else out.push({...c,cem:true,stations:(c.stations||[]).map(st=>({...st,cem:true}))});}
   return out;}
 function showDivChip(){const b=$('#divbtn');document.body.classList.toggle('hasdiv',isStaff());if(!isStaff()){b.hidden=true;return;}
   b.hidden=false;b.innerHTML=`${DIVS[DIV].ic} ${esc(divName())} <span class="sw">⇄</span><span class="badge" id="divbadge" hidden></span>`;}
-function enterDiv(d){DIVSEL=d;DIV=d;
+function enterDiv(d,then){DIVSEL=d;DIV=d;
   Object.assign(S,{orders:{},exec:{},prevOrders:{},prevExec:{},requests:{},hours:{},sups:{},view:'home',sid:null,filters:{}});
   window.scrollTo(0,0);
   $('#main').innerHTML=`<div class="empty" style="padding:60px 10px;font-size:20px">${DIVS[d].ic} ${L('جاري فتح','Opening')} ${esc(divName(d))}…</div>`;
-  start(true).catch(e=>{toast(L('محصلش فتح — ','Could not open — ')+(e&&(e.code||e.message)||e),1);DIVSEL=null;showGroup();});}
-function toGroup(){DIVSEL=null;document.body.classList.remove('hasdiv');stopAll();showGroup();}
+  start(true).then(()=>{if(then)then();}).catch(e=>{toast(L('محصلش فتح — ','Could not open — ')+(e&&(e.code||e.message)||e),1);DIVSEL=null;showGroup();});}
+let BACKALL=false;
+function toGroup(){BACKALL=false;DIVSEL=null;document.body.classList.remove('hasdiv');stopAll();showGroup();}
 $('#divbtn').onclick=()=>{if(isStaff())toGroup();};
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;const m=r&&(r.code||r.message)||String(r);if(/timeout|offline|unavailable/i.test(m))toast(L('النت ضعيف — جرّب تاني','Weak connection — try again'),1);else console.warn('unhandled',m);});
 async function showGroup(){
   stopAll();S.view='group';
   $('#divbtn').hidden=true;$('#backbtn').hidden=true;$('#crumb').textContent='';$('#bellbtn').hidden=true;$('#npanel').hidden=true;
   const n=$('#bnav');if(n)n.hidden=true;
-  const tile=d=>`<button class="gtile g-${d}" data-div="${d}"><span class="gi">${DIVS[d].ic}</span><span class="gt"><b>${esc(divName(d))}</b><small>${L('بيونير','Pioneer')} — ${esc(divName(d))}</small><span class="gs" id="gs-${d}">${L('جاري التحميل…','Loading…')}</span></span><span class="ga">${L('‹','›')}</span></button>`;
-  $('#main').innerHTML=`<div class="group"><div class="gh">${L('أهلاً','Welcome')} ${esc(ME.name||ME.username)} 👋</div><div class="gq">${L('عاوز تدخل على إيه؟','Which company?')}</div>${tile('stone')}${tile('cement')}</div>`;
+  const tile=d=>`<button class="gtile g-${d}" data-div="${d}"><span class="gi">${DIVS[d].ic}</span><span class="gt"><b>${esc(divName(d))}</b><small>${d==='all'?L('الاتنين مع بعض في صفحة واحدة','Both together on one page'):L('بيونير','Pioneer')+' — '+esc(divName(d))}</small><span class="gs" id="gs-${d}">${L('جاري التحميل…','Loading…')}</span></span><span class="ga">${L('‹','›')}</span></button>`;
+  $('#main').innerHTML=`<div class="group"><div class="gh">${L('أهلاً','Welcome')} ${esc(ME.name||ME.username)} 👋</div><div class="gq">${L('عاوز تدخل على إيه؟','Which company?')}</div>${tile('stone')}${tile('cement')}${tile('all')}</div>`;
   $('#main').querySelectorAll('[data-div]').forEach(b=>b.onclick=()=>enterDiv(b.dataset.div));
   groupStats();
 }
 async function groupStats(){
-  const D=opDay();
+  const D=opDay();const tot={q:0,x:0,r:0};let got=0;
   for(const d of ['stone','cement']){
     try{const [o,e,r]=await Promise.all([getDocs(query(collection(db,CX(d,'orders')),where('dayKey','==',D))),getDocs(query(collection(db,CX(d,'exec')),where('dayKey','==',D))),getDocs(collection(db,CX(d,'requests')))]);
-      let q=0,x=0;o.forEach(z=>q+=z.data().totalQty||0);e.forEach(z=>x+=z.data().total||0);
+      let q=0,x=0;o.forEach(z=>q+=z.data().totalQty||0);e.forEach(z=>x+=z.data().total||0);tot.q+=q;tot.x+=x;tot.r+=r.size;got++;
       const el=$('#gs-'+d);if(!el)continue;
       el.innerHTML=`${L('النهارده','Today')}: <b>${q}</b> ${L('نقلة مطلوبة','trips ordered')} · <b>${x}</b> ${L('اتنفذ','done')}${r.size?` <span class="gbad">🔔 ${r.size} ${L('مستني موافقتك','awaiting approval')}</span>`:''}`;}
     catch(err){const el=$('#gs-'+d);if(el)el.textContent='';}
   }
+  const ea=$('#gs-all');if(ea)ea.innerHTML=got?`${L('النهارده','Today')}: <b>${tot.q}</b> ${L('نقلة مطلوبة','trips ordered')} · <b>${tot.x}</b> ${L('اتنفذ','done')}${tot.r?` <span class="gbad">🔔 ${tot.r} ${L('مستني موافقتك','awaiting approval')}</span>`:''}`:'';
 }
 async function start(force){
   stopAll();
@@ -757,7 +770,7 @@ async function start(force){
   await loadNames();
   regNames();
   showDivChip();
-  startAdmin();
+  if(DIV==='all')startAdminAll();else startAdmin();
 }
 
 /* refresh: every 30s re-check day/locks; re-sync when the page comes back */
@@ -959,6 +972,24 @@ function supTrip(lid,i,act){
 /* =====================================================================
    ADMIN / VIEWER
    ===================================================================== */
+function startAdminAll(){
+  const D=S.day,P=addDays(D,-1);const parts={stone:{},cement:{}};let firstReq=true,seenReq={},exFirst={stone:true,cement:true};
+  const merge=()=>{for(const k of ['orders','prevOrders','exec','prevExec','requests','sups','hours'])S[k]={};
+    for(const d of ['stone','cement']){const p=parts[d];for(const k of ['orders','prevOrders','exec','prevExec','requests','sups','hours'])Object.assign(S[k],p[k]||{});}
+    touched();renderBell();render();};
+  for(const d of ['stone','cement']){const p=parts[d];
+    unsubs.push(onSnapshot(query(collection(db,CX(d,'orders')),where('dayKey','in',[D,P])),s=>{p.orders={};p.prevOrders={};s.forEach(x=>{const o=x.data();(o.dayKey===D?p.orders:p.prevOrders)[o.sid]=o;});merge();},e=>toast('خطأ في التحميل: '+e.code,1)));
+    unsubs.push(onSnapshot(query(collection(db,CX(d,'exec')),where('dayKey','in',[D,P])),s=>{const old=p.exec||{};p.exec={};p.prevExec={};s.forEach(x=>{const o=x.data();(o.dayKey===D?p.exec:p.prevExec)[o.sid]=o;});
+      if(d==='cement'&&!exFirst[d])tripAlerts(old,p.exec);exFirst[d]=false;merge();},()=>{}));
+    unsubs.push(onSnapshot(doc(db,CX(d,'days'),D),s=>{p.hours=s.exists()?(s.data().hours||{}):{};merge();},()=>{}));
+    unsubs.push(onSnapshot(collection(db,CX(d,'sup')),s=>{p.sups={};s.forEach(x=>{p.sups[x.id]=x.data();});merge();},()=>{}));
+    unsubs.push(onSnapshot(collection(db,CX(d,'requests')),s=>{p.requests={};s.forEach(x=>{p.requests[x.id]=x.data();});
+      for(const k in p.requests){const key=d+k;if(!firstReq&&!seenReq[key]){beep();const r=p.requests[k];sysNotify('تشغيل بيونير — '+DIVS[d].ar+' — طلب موافقة',`${r.name} بيحاول يفتح أوردر ${dmy(r.dayKey)} ومحتاج موافقتك`,'req_'+key);}seenReq[key]=1;}
+      merge();},()=>{}));
+  }
+  setTimeout(()=>{firstReq=false;},2500);
+  getDocs(collection(db,'users')).then(s=>{USERS=[];s.forEach(x=>USERS.push({uid:x.id,...x.data()}));}).catch(()=>{});
+}
 function startAdmin(){
   const D=S.day, P=addDays(D,-1);
   const qO=query(collection(db,C('orders')),where('dayKey','in',[D,P]));
@@ -979,7 +1010,7 @@ function startAdmin(){
     if(!first)for(const k in S.requests)if(!old[k]){beep();const r=S.requests[k];sysNotify('تشغيل بيونير — طلب موافقة',`${r.name} بيحاول يفتح أوردر ${dmy(r.dayKey)} ومحتاج موافقتك`,'req_'+k);}
     first=false;renderBell();render();},()=>{}));
 }
-function go(v,sid){S.view=v;if(sid)S.sid=sid;$('#npanel').hidden=true;window.scrollTo(0,0);render(true);}
+function go(v,sid){if(isAll()&&v==='sup'&&sid){const d=divOf(sid);BACKALL=true;enterDiv(d,()=>go('sup',sid));return;}S.view=v;if(sid)S.sid=sid;$('#npanel').hidden=true;window.scrollTo(0,0);render(true);}
 function setDay(k){S.day=k;start(true);}
 const supName=sid=>(NAMES.suppliers.find(s=>s.id===sid)||{}).name||S.orders[sid]?.supplier||sid;
 function execDone(sid,lid,prev){const e=(prev?S.prevExec:S.exec)[sid];return (e&&e.done&&e.done[lid])||0;}
@@ -1001,10 +1032,14 @@ async function approve(sid,key,quiet){
   try{
     let k=key;
     if(!k){const sp=S.sups[sid];const r=S.requests[sid];k=((sp&&sp.keys)||[]).filter(x=>x<(r?r.dayKey:opDay())).sort().pop();}
-    if(k)await updateDoc(doc(db,C('orders'),`${k}_${sid}`),{approved:true,approvedAt:serverTimestamp(),approvedBy:ME.username});
-    if(S.requests[sid])await deleteDoc(doc(db,C('requests'),sid));
+    if(k)await updateDoc(doc(db,CS('orders',sid),`${k}_${sid}`),{approved:true,approvedAt:serverTimestamp(),approvedBy:ME.username});
+    if(S.requests[sid])await deleteDoc(doc(db,CS('requests',sid),sid));
     if(!quiet)toast(L('تمام ✓ اتفتح له أوردر النهارده','Done ✓ today\'s order is unlocked'));
   }catch(e){toast('محصلش: '+e.code,1);}
+}
+function pickDivFor(cb){
+  modal(`<h2>${L('أوردر لأنهي شركة؟','Order for which company?')}<button class="x">✕</button></h2><div class="group" style="margin:6px 0">${['stone','cement'].map(d=>`<button class="gtile g-${d}" data-pd="${d}"><span class="gi">${DIVS[d].ic}</span><span class="gt"><b>${esc(divName(d))}</b></span></button>`).join('')}</div>`);
+  $('#mbox .x').onclick=closeModal;$('#mbox').querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{closeModal();cb(b.dataset.pd);});
 }
 function renderBell(){
   if(!ME)return;
@@ -1046,7 +1081,7 @@ function renderNav(){
   const cur=S.view==='sup'?'home':(S.view==='users'||S.view==='hours')?'more':S.view;
   n.innerHTML=tabs.map(([k,i,l])=>`<button data-nav="${k}" class="${cur===k?'on':''}"><span>${i}</span>${l}</button>`).join('')+(isAdmin()?`<button class="fab" id="fab" title="أوردر جديد">＋</button>`:'');
   n.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));
-  const f=$('#fab');if(f)f.onclick=()=>orderSheet(S.view==='sup'?S.sid:null);
+  const f=$('#fab');if(f)f.onclick=()=>{if(isAll())return pickDivFor(d=>enterDiv(d,()=>orderSheet(null)));orderSheet(S.view==='sup'?S.sid:null);};
 }
 /* day navigation */
 function dayNav(){return `<div class="daynav"><button id="dprev" aria-label="اليوم اللي قبله">${L('›','‹')}</button><label class="dlabel"><b>${esc(arDay(S.day))}</b><input type="date" id="dpick" value="${S.day}"></label><button id="dnext" aria-label="اليوم اللي بعده">${L('‹','›')}</button></div>${S.day!==opDay()?`<button class="btn" id="dtoday">↩ النهارده</button>`:''}`;}
@@ -1080,7 +1115,7 @@ function setF(k,v){S.filters[k]=v;if(k==='c')S.filters.st='';}
 /* hours helpers */
 function hrText(hr){if(!hr||(!hr.t&&!hr.note))return '24 ساعة';return (hr.t?'لحد '+t12(hr.t):'')+(hr.note?(hr.t?' — ':'')+hr.note:'');}
 const HOUR_PRESETS=[['','24 ساعة'],['14:00','لحد 2 الضهر'],['16:00','لحد 4 العصر'],['18:00','لحد 6 المغرب'],['20:00','لحد 8 بالليل'],['22:00','لحد 10 بالليل']];
-async function saveHour(stid,t){try{await setDoc(doc(db,C('days'),S.day),{hours:{[stid]:{t:t||'',note:''}},updatedAt:serverTimestamp()},{merge:true});S.hours[stid]={t:t||'',note:''};toast('ميعاد المحطة اتحفظ ✓');render(true);}catch(e){toast('محصلش: '+e.code,1);}}
+async function saveHour(stid,t){try{await setDoc(doc(db,CSt('days',stid),S.day),{hours:{[stid]:{t:t||'',note:''}},updatedAt:serverTimestamp()},{merge:true});S.hours[stid]={t:t||'',note:''};toast('ميعاد المحطة اتحفظ ✓');render(true);}catch(e){toast('محصلش: '+e.code,1);}}
 function hourSheet(stid,label){
   if(!isAdmin())return;const cur=(S.hours[stid]||{}).t||'';
   modal(`<h2>⏰ ${esc(label)} — ${esc(arDay(S.day))}<button class="x">✕</button></h2><p class="note">المحطة شغالة لحد إمتى النهارده؟</p>
@@ -1113,16 +1148,19 @@ function renderHome(){
   if(AL.length)h+=`<div class="board">${isAdmin()&&apAll.length>1?`<div style="display:flex;justify-content:flex-end;padding-top:8px"><button class="btn ok" id="apall">✓ موافقة على الكل (${apAll.length})</button></div>`:''}<ul class="ins">${AL.map(alertLi).join('')}</ul></div>`;
   h+=summaryCard(T);
   const noOrders=!Object.keys(S.orders).length;
-  if(noOrders&&isAdmin())h+=`<div class="banner info" style="justify-content:space-between;flex-wrap:wrap"><span>مفيش أوردرات لسه في اليوم ده</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="newo">＋ أوردر جديد</button><button class="btn" id="copyall">نسخ أوردرات آخر يوم</button></span></div>`;
-  h+=`<div class="slist">`;
+  if(noOrders&&isAdmin()&&isAll())h+=`<div class="banner info"><span>مفيش أوردرات لسه في اليوم ده</span></div>`;
+  else if(noOrders&&isAdmin())h+=`<div class="banner info" style="justify-content:space-between;flex-wrap:wrap"><span>مفيش أوردرات لسه في اليوم ده</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="newo">＋ أوردر جديد</button><button class="btn" id="copyall">نسخ أوردرات آخر يوم</button></span></div>`;
+  h+=`<div class="slist">`;let lastDiv=null;
   for(const s of NAMES.suppliers||[]){
     if(S.filters.s&&s.id!==S.filters.s)continue;
+    if(isAll()&&divOf(s.id)!==lastDiv){lastDiv=divOf(s.id);const ids=(NAMES.suppliers||[]).filter(x=>divOf(x.id)===lastDiv).map(x=>x.id);const tt=sums(ids.flatMap(id=>linesOf(id)).filter(l=>passF(l,l.d)));
+      h+=`<div class="divhead">${DIVS[lastDiv].ic} ${esc(divName(lastDiv))}<span>${tt.q?`اتنفذ <b class="n">${tt.d}</b> من <b class="n">${tt.q}</b>`:'<span class="mut">مفيش أوردرات</span>'}</span></div>`;}
     const my=linesOf(s.id).filter(l=>passF(l,l.d));const t=sums(my);const o=S.orders[s.id];const e=S.exec[s.id];
     const lockNeeded=needsApproval(S.prevOrders[s.id],S.prevExec[s.id])||!!S.requests[s.id];
     if(fCount()&&!my.length&&!lockNeeded)continue;
     let cls='none';if(t.q){cls=t.d>=t.q?'good':(t.d===0?'bad':'warn');}
     const chips=[];if(lockNeeded)chips.push('<span class="chip c-bad">🔒 مستني موافقة</span>');if(S.day===opDay())chips.push(ackChip(s.id));
-    const allT=isCem()?Object.values((e&&e.trips)||{}).flat():[];
+    const allT=(isCem()||(isAll()&&divOf(s.id)==='cement'))?Object.values((e&&e.trips)||{}).flat():[];
     if(o&&(o.totalQty||0)>0&&!(e&&e.total)&&!allT.length)chips.push('<span class="chip c-warn">مسجّلش</span>');
     for(const k of ['load','road']){const n=allT.filter(t=>tst(t)===k).length;if(n)chips.push(`<span class="tpl ${TST[k][2]}">${n} ${L(TST[k][0],TST[k][1])}</span>`);}
     h+=`<button class="srow st-${cls}" data-sup="${s.id}"><span class="sn">${esc(s.name)} ${chips.join('')}</span>
@@ -1328,13 +1366,14 @@ function renderMore(){
   const perm=('Notification' in window)?Notification.permission:'na';
   let h='';
   h+=`<div class="msec"><h3>👤 ${L('حسابي','My account')}</h3><div id="mine"><div class="note">${L('جاري التحميل…','Loading…')}</div></div></div>`;
-  if(isAdmin()){
+  if(isAdmin()&&isAll())h+=`<div class="msec"><p class="note" style="margin:0">${L('حسابات الموردين والأسماء بتتظبط من جوه كل شركة: دوس على الزرار اللي فوق جنب اللوجو واختار سن أو أسمنت.','Supplier accounts and names are managed inside each company: tap the button next to the logo and pick one.')}</p></div>`;
+  if(isAdmin()&&!isAll()){
     h+=`<div class="msec"><h3>👁 ${L('حساب صاحب الشركة (مشاهدة بس)','Owner account (view only)')}</h3><div id="ownerbox"><div class="note">${L('جاري التحميل…','Loading…')}</div></div></div>`;
     h+=`<details class="msec" id="supsec"><summary><h3>🚚 ${L('حسابات موردين '+DIVS[DIV].ar,DIVS[DIV].en+' supplier accounts')} <span id="supcount" class="mut"></span></h3></summary><div id="accbox"></div></details>`;
     if(isCem())h+=`<details class="msec" id="nmsec" ${(NAMES.suppliers||[]).length?'':'open'}><summary><h3>📝 ${L('أسماء الأسمنت (موردين، مصانع، أنواع، محطات)','Cement names (suppliers, factories, types, stations)')}</h3></summary><div id="nmbox">${namesMgrHTML()}</div></details>`;
   }
   h+=`<div class="msec"><h3>⚙️ ${L('الإعدادات','Settings')}</h3><div class="menu">
-   ${isAdmin()?`<button data-m="users">👥 ${L('إدارة المستخدمين (إضافة / إيقاف / تغيير كود)','Manage users (add / disable / change code)')}</button>`:''}
+   ${isAdmin()&&!isAll()?`<button data-m="users">👥 ${L('إدارة المستخدمين (إضافة / إيقاف / تغيير كود)','Manage users (add / disable / change code)')}</button>`:''}
    <button data-m="hours">⏰ ${L('مواعيد كل المحطات','All station hours')}</button>
    ${perm==='granted'?`<div class="note" style="padding:6px 4px">🔔 ${L('الإشعارات شغالة على الجهاز ده','Notifications are on for this device')}</div>`:perm==='na'?`<div class="note" style="padding:6px 4px">🔔 ${L('المتصفح ده مش بيدعم الإشعارات — على الآيفون ضيف الصفحة للشاشة الرئيسية الأول وافتحها من الأيقونة.','This browser does not support notifications — on iPhone add the page to the Home Screen first and open it from the icon.')}</div>`:perm==='denied'?`<div class="note" style="padding:6px 4px;color:var(--bad)">🔔 ${L('الإشعارات مقفولة من إعدادات المتصفح للموقع ده — افتحها من إعدادات كروم ← الموقع ← الإشعارات.','Notifications are blocked for this site — allow them in the browser site settings.')}</div>`:`<button data-m="notif">🔔 ${L('تفعيل الإشعارات على الجهاز ده','Enable notifications on this device')}</button>`}
    ${isAdmin()?`<button data-m="backup">💾 ${L('تنزيل نسخة احتياطية من كل البيانات','Download a full data backup')}</button>`:''}
@@ -1480,7 +1519,7 @@ function renderHours(){
     for(const s of c.stations){const hr=S.hours[s.id];
       h+=`<div class="sthead" style="${used.has(s.id)?'':'opacity:.65'}"><span>📍 ${esc(s.short)}${used.has(s.id)?' <span class="chip c-warn">عليها أوردر</span>':''}</span><button class="hchip ${hr&&hr.t?'set':''}" data-hr="${s.id}" data-hl="${esc(c.name+' — '+s.short)}">⏰ ${esc(hrText(hr))}</button></div>`;}
     h+=`</div>`;}
-  if(isAdmin())h+=`<div style="display:flex;justify-content:flex-end"><button class="btn" id="hcopy">نسخ مواعيد امبارح</button></div>`;
+  if(isAdmin()&&!isAll())h+=`<div style="display:flex;justify-content:flex-end"><button class="btn" id="hcopy">نسخ مواعيد امبارح</button></div>`;
   $('#main').innerHTML=h;bindDayNav();
   $('#main').querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>hourSheet(b.dataset.hr,b.dataset.hl));
   const hc=$('#hcopy');if(hc)hc.onclick=async()=>{const s=await getDoc(doc(db,C('days'),addDays(S.day,-1)));if(!s.exists()){toast('مفيش مواعيد امبارح',1);return;}
@@ -1630,9 +1669,11 @@ const R={from:null,to:null,mode:'week',data:null};
 function rangeFor(mode){const t=opDay();if(mode==='week')return [weekStart(t),t];if(mode==='lastweek'){const s=addDays(weekStart(t),-7);return [s,addDays(s,6)];}if(mode==='month')return [t.slice(0,8)+'01',t];if(mode==='lastmonth'){const f=t.slice(0,8)+'01';const e=addDays(f,-1);return [e.slice(0,8)+'01',e];}if(mode==='year')return [t.slice(0,5)+'01-01',t];return [R.from,R.to];}
 async function loadReport(){
   const [f,t]=rangeFor(R.mode);R.from=f;R.to=t;R.data=null;renderReports();
-  try{const qo=query(collection(db,C('orders')),where('dayNum','>=',dnum(f)),where('dayNum','<=',dnum(t)));
-      const qe=query(collection(db,C('exec')),where('dayNum','>=',dnum(f)),where('dayNum','<=',dnum(t)));
-      const [so,se]=await Promise.all([getDocs(qo),getDocs(qe)]);const O=[],E={};so.forEach(x=>O.push(x.data()));se.forEach(x=>{const d=x.data();E[`${d.dayKey}_${d.sid}`]=d;});
+  try{const O=[],E={};
+      for(const d of isAll()?['stone','cement']:[DIV]){
+        const qo=query(collection(db,CX(d,'orders')),where('dayNum','>=',dnum(f)),where('dayNum','<=',dnum(t)));
+        const qe=query(collection(db,CX(d,'exec')),where('dayNum','>=',dnum(f)),where('dayNum','<=',dnum(t)));
+        const [so,se]=await Promise.all([getDocs(qo),getDocs(qe)]);so.forEach(x=>O.push(x.data()));se.forEach(x=>{const o=x.data();E[`${o.dayKey}_${o.sid}`]=o;});}
       R.data={O,E};}catch(e){R.data={err:e.code};}
   renderReports();
 }
@@ -1640,7 +1681,7 @@ function renderReports(){
   $('#crumb').textContent='التقارير';
   if(!R.from){R.mode='week';loadReport();return;}
   const modes=[['week','الأسبوع ده'],['lastweek','الأسبوع اللي فات'],['month','الشهر ده'],['lastmonth','الشهر اللي فات'],['year','السنة'],['custom','من — إلى']];
-  let h=`<div class="bar"><button class="btn" id="rcsv">⬇️ تنزيل Excel</button>${isCem()?'<button class="btn" id="rtrips">⬇️ النقلات بالبوليصة والوزن</button>':''}</div>
+  let h=`<div class="bar"><button class="btn" id="rcsv">⬇️ تنزيل Excel</button>${isCem()||isAll()?'<button class="btn" id="rtrips">⬇️ نقلات الأسمنت بالبوليصة والوزن</button>':''}</div>
    <div class="filters">${modes.map(([k,l])=>`<button class="btn ${R.mode===k?'pri':''}" data-rm="${k}">${l}</button>`).join('')}
    <span ${R.mode==='custom'?'':'hidden'}><input type="date" id="rf" value="${R.from}"> — <input type="date" id="rt" value="${R.to}"> <button class="btn pri" id="rgo">عرض</button></span></div>
    <div class="note">من ${esc(arDay(R.from))} لحد ${esc(arDay(R.to))}</div>`;
