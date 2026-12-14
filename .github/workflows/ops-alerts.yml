@@ -1,0 +1,25 @@
+name: ops-alerts
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: ops-alerts
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: alerts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund --silent
+        working-directory: alerts
+      - run: node check.mjs
+        working-directory: alerts
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
