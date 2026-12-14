@@ -444,7 +444,7 @@ import {getMessaging,getToken,isSupported as fcmSupported} from 'https://www.gst
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261214233000';
+const BUILD='20261214234000';
 function freshReload(b){try{const u=new URL(location.href);if(u.searchParams.get('v')===b){return;}u.searchParams.set('v',b);location.replace(u.toString());}catch(e){location.reload();}}
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();freshReload(m[1]);}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,1500);
@@ -582,11 +582,13 @@ async function askNotify(){if(!('Notification' in window)){toast('المتصفح
 const VAPID='BCkw2vaNWtFQiUb6m0FTdNH5x1tkNNJK5mdip2wYoNpKAkC7d29d-xEHeLblzRpnTb6O1mb6_Ywcjnl9gCUQeFY';let pushDone=false;
 async function registerPush(force){
   try{if(!ME||(pushDone&&!force)||VAPID.startsWith('__')||!('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator))return false;
-    if(!(await fcmSupported()))return false;
+    if(!(await fcmSupported())){PUSHERR='fcm-not-supported';return false;}
     const reg=await navigator.serviceWorker.ready;
     const tok=await getToken(getMessaging(app),{vapidKey:VAPID,serviceWorkerRegistration:reg});if(!tok)return false;
     await setDoc(doc(db,'push',ME.uid),{tokens:arrayUnion(tok),role:ME.role,sid:ME.sid||null,div:ME.div||null,name:ME.name||ME.username||'',updatedAt:serverTimestamp()},{merge:true});
-    pushDone=true;return true;}catch(e){console.log('push',e&&e.code||e);return false;}}
+    pushDone=true;PUSHERR='';try{localStorage.setItem('po_push','1');}catch(x){}return true;}catch(e){PUSHERR=String(e&&(e.code||e.message)||e).slice(0,120);console.log('push',PUSHERR);return false;}}
+let PUSHERR='';
+async function pushBtn(b){b.disabled=true;b.textContent='جاري…';if(Notification.permission!=='granted'){await askNotify();}else{const ok=await registerPush(true);toast(ok?'تمام ✓ الموبايل ده اتسجل والتنبيهات هتوصله حتى والصفحة مقفولة':'محصلش: '+(PUSHERR||(VAPID.startsWith('__')?'لسه':'المتصفح مش بيدعم'))+' — صوّر الرسالة دي وابعتها',!ok);}render(true);}
 function notifiedOnce(tag){const k='pn_'+tag;try{if(localStorage.getItem(k))return true;localStorage.setItem(k,'1');}catch(e){}return false;}
 
 /* ---------- state ---------- */
@@ -1229,11 +1231,11 @@ function renderFollow(){
   if(!RR.length)h+=`<div class="empty">${R.length?'مفيش حاجة هنا':'مفيش أوردرات اليوم ده'}</div>`;
   for(const x of RR)h+=`<button class="frow ${x.lv}" data-fo="${x.sid}"><div class="t1"><b>${esc(x.name)}</b><span class="big">اتنفذ <span class="n">${x.d}</span> من <span class="n">${x.q}</span></span></div><div class="t2">${esc(x.where)}</div><div class="chips">${ackChip(x.sid)}</div>${x.why.length?`<div class="why">${x.why.map(esc).join('<br>')}</div>`:x.d>=x.q?'<div class="why" style="color:var(--good)">✓ خلّص</div>':''}</button>`;
   const perm=('Notification' in window)?Notification.permission:'na';
-  h+=`<div class="note" style="margin:14px 4px;text-align:center">${perm==='granted'?'🔔 التنبيهات شغالة على الموبايل ده — بتوصلك حتى والصفحة مقفولة (بتتأخر لحد ربع ساعة).':perm==='na'?'🔔 عشان التنبيهات توصلك: على الآيفون افتح الداش بورد من الأيقونة اللي على الشاشة الرئيسية.':`<button class="btn pri" id="fnotif">🔔 شغّل التنبيهات على الموبايل ده</button>`}</div>`;
+  h+=`<div class="note" style="margin:14px 4px;text-align:center">${perm==='granted'?(pushDone?'🔔 التنبيهات شغالة على الموبايل ده — بتوصلك حتى والصفحة مقفولة (بتتأخر لحد ربع ساعة).':`<button class="btn pri" id="fnotif">🔔 سجّل الموبايل ده للتنبيهات</button>`):perm==='na'?'🔔 عشان التنبيهات توصلك: على الآيفون افتح الداش بورد من الأيقونة اللي على الشاشة الرئيسية.':`<button class="btn pri" id="fnotif">🔔 شغّل التنبيهات على الموبايل ده</button>`}</div>`;
   $('#main').innerHTML=h;bindDayNav();bindFilters();
   $('#main').querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ffl=S.ffl===b.dataset.ff?'':b.dataset.ff;renderFollow();});
   $('#main').querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>go('sup',b.dataset.fo));
-  const fn=$('#fnotif');if(fn)fn.onclick=()=>askNotify().then(()=>render(true));
+  const fn=$('#fnotif');if(fn)fn.onclick=()=>pushBtn(fn);
 }
 function renderLines(){
   $('#crumb').textContent='الأوردرات';
