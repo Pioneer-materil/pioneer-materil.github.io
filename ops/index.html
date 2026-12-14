@@ -326,11 +326,22 @@ details.msec summary h3{margin:0}
 .cemt button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15}
 .cemt button small{font-size:11px;font-weight:600;opacity:.8}
 .cemm{font-size:19px}
+.tcard{flex-basis:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:6px}
+.tch{display:flex;align-items:center;gap:8px;font-size:17px}.tch .tedit{margin-inline-start:auto;border:0;background:#eef2f7;border-radius:8px;width:34px;height:30px;font-size:16px}
+.tpl{display:inline-block;font-size:13px;font-weight:800;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.tpl.pa{background:#FAEEDA;color:#633806}.tpl.pb{background:#E6F1FB;color:#0C447C}.tpl.pc{background:#EAF3DE;color:#27500A}
+.tbar{display:flex;gap:4px;margin:8px 0 2px}.tbar span{flex:1;height:7px;border-radius:4px;background:#dfe5ee}.tbar .a{background:#EF9F27}.tbar .b{background:#378ADD}.tbar .c{background:#639922}
+.tlb{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.tinf{font-size:16px;margin-top:6px}.tinf b{font-size:17px}
+.tnext{width:100%;margin-top:8px;border-radius:12px;font-size:18px;font-weight:800;padding:12px 8px;border:2px solid}
+.tnext.nb{background:#E6F1FB;color:#0C447C;border-color:#378ADD}.tnext.nc{background:#EAF3DE;color:#27500A;border-color:#639922}
+.trfold{flex-basis:100%;text-align:start;background:#EAF3DE;color:#27500A;border:0;border-radius:10px;font-size:17px;font-weight:800;padding:9px 12px;margin-top:6px}
+.mr.cem{flex-wrap:wrap}
 .trl{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px;flex-basis:100%}
 .trl.adm{margin:2px 0 10px}
 .trip{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;background:#f1f5fa;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px;text-align:start;width:100%}
 .trip b{font-size:17px}
-.addtrip{flex-basis:100%;margin-top:6px;background:var(--brand2);color:#fff;border:0;border-radius:12px;font-size:19px;font-weight:800;padding:12px 10px}
+.addtrip{flex-basis:100%;margin-top:8px;background:#FAEEDA;color:#633806;border:2px solid #BA7517;border-radius:12px;font-size:19px;font-weight:800;padding:12px 10px}
 .tf{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-weight:800;font-size:17px}
 .tf input{font-size:24px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;text-align:center}
 .qd{display:flex;gap:8px}.qd button{flex:1;font-size:17px;font-weight:800;padding:10px 0;border-radius:10px;border:2px solid var(--line);background:#fff}
@@ -423,7 +434,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261214220351';
+const BUILD='20261214222746';
 function freshReload(b){try{const u=new URL(location.href);if(u.searchParams.get('v')===b){return;}u.searchParams.set('v',b);location.replace(u.toString());}catch(e){location.reload();}}
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();freshReload(m[1]);}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,1500);
@@ -835,11 +846,7 @@ function renderSupplier(){
       <div class="crtags"><span class="tm ${tmCls}">⏰ ${tmTxt}</span><span class="kzc">${KZI()} <span data-notr>${kz.length?esc(kz.join(L(' أو ',' or '))):''}</span>${kz.length?'':(isCem()?'أي مصنع':L('أي كسارة','any crusher'))}</span></div>`;
     for(const ln of g.L){
       const d=supDone(ln.id);
-      if(isCem()){const T=((SUP.exec&&SUP.exec.trips)||{})[ln.id]||[];
-        h+=`<div class="mr"><span class="mq"><bdi data-notr>${esc(ln.mat)}</bdi> ${L('عدد','×')} ${trips(ln.qty)}</span><span class="mc"><span class="w">${L('نفّذت','done')}</span><b class="n">${T.length}</b><span class="w">${L('من','of')} ${ln.qty}</span></span>
-          ${T.length?`<div class="trl">${T.map((t,i)=>tripChip(t,`data-tl="${ln.id}" data-ti="${i}" ${editable?'':'disabled'}`)).join('')}</div>`:''}
-          ${editable&&T.length<ln.qty?`<button class="addtrip" data-tl="${ln.id}">＋ ${L('سجّل نقلة (بوليصة ووزن)','Record a trip (waybill & weight)')}</button>`:''}${editable&&T.length>=ln.qty?`<span class="capn">✓ ${L('خلص المطلوب — لو فيه زيادة كلّم الإدارة تزوّد الأوردر','Order complete — if you did more, ask the office to raise the order')}</span>`:''}</div>`;
-        continue;}
+      if(isCem()){h+=cemSupLine(ln,editable,trips);continue;}
       h+=`<div class="mr"><span class="mq"><bdi data-notr>${esc(ln.mat)}</bdi> ${L('عدد','×')} ${trips(ln.qty)}</span>
         <span class="mc"><span class="w">${L('نفّذت','done')}</span><button class="m" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''} aria-label="-1">−</button><b class="n">${d}</b><button data-l="${ln.id}" data-d="1" ${!editable||d>=ln.qty?'disabled':''} aria-label="+1">+</button></span>${editable&&d>=ln.qty?`<span class="capn">✓ ${L('خلص المطلوب — لو فيه زيادة كلّم الإدارة تزوّد الأوردر','Order complete — if you did more, ask the office to raise the order')}</span>`:''}</div>`;
     }
@@ -850,7 +857,8 @@ function renderSupplier(){
   if(!editable)h+=`<div class="note" style="text-align:center">${L('اليوم ده قفل، مينفعش تعدّل فيه.','This day is closed, it can\'t be edited.')}</div>`;
   $('#main').innerHTML=h;
   $('#main').querySelectorAll('.mc button').forEach(b=>b.onclick=()=>bump(b.dataset.l,+b.dataset.d));
-  $('#main').querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>supTrip(b.dataset.tl,b.dataset.ti===undefined?null:+b.dataset.ti));
+  $('#main').querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>supTrip(b.dataset.tl,b.dataset.ti===undefined?null:+b.dataset.ti,b.dataset.act||'edit'));
+  $('#main').querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{const k=b.dataset.fold;SUP.open=SUP.open||{};SUP.open[k]=!SUP.open[k];renderSupplier();});
   const ab=$('#ackbtn');if(ab)ab.onclick=async()=>{ab.disabled=true;ab.textContent=L('جاري…','…');const ok=await markExec({ackAt:Date.now(),seenAt:Date.now()});if(ok){beep();toast(L('تمام ✓ الإدارة عرفت إنك استلمت','OK ✓ the office knows you received it'));}else toast(L('محصلش — اتأكد من النت وجرّب تاني','Failed — check internet and try again'),1);renderSupplier();};
 }
 let saveT;
@@ -873,47 +881,79 @@ const MON_AR=['يناير','فبراير','مارس','أبريل','مايو','ي
 const MON_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const numIn=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫,]/g,'.').trim();
 function tripChip(t,attrs){return `<button class="trip" ${attrs}><span>🧾 <b dir="ltr">${esc(t.p)}</b></span><span>⚖️ <b dir="ltr">${esc(String(t.w))}</b> ${L('طن','t')}</span><span>📅 ${esc(dmy(t.d))}</span></button>`;}
-function tripSheet(title,t0,onSave,onDel,others){
+const TST={load:['بتتحمّل','Loading','pa'],road:['في الطريق','On the road','pb'],done:['وصلت','Arrived','pc']};
+const tst=t=>t&&TST[t.s]?t.s:'done';
+function tripBar(t){const k=tst(t);const n=k==='load'?1:k==='road'?2:3;return `<div class="tbar"><span class="${n>=1?'a':''}"></span><span class="${n>=2?'b':''}"></span><span class="${n>=3?'c':''}"></span></div><div class="tlb"><span>${L('بتتحمّل','Loading')}</span><span>${L('في الطريق','On the road')}</span><span>${L('وصلت','Arrived')}</span></div>`;}
+function tripPill(t){const k=tst(t);return `<span class="tpl ${TST[k][2]}">${L(TST[k][0],TST[k][1])}</span>`;}
+function tripInfo(t){return [t.p?`🧾 <b dir="ltr">${esc(t.p)}</b>`:'',t.w?`⚖️ <b dir="ltr">${esc(String(t.w))}</b> ${L('طن','t')}`:'',tst(t)==='done'&&t.d?`📅 ${esc(dmy(t.d))}`:''].filter(Boolean).join(' · ');}
+function cemSupLine(ln,editable,tripsW){
+  const T=((SUP.exec&&SUP.exec.trips)||{})[ln.id]||[];const arr=T.map((t,i)=>({t,i}));
+  const done=arr.filter(x=>tst(x.t)==='done'),act=arr.filter(x=>tst(x.t)!=='done');const left=ln.qty-T.length;const open=SUP.open&&SUP.open[ln.id];
+  let h=`<div class="mr cem"><span class="mq"><bdi data-notr>${esc(ln.mat)}</bdi> ${L('عدد','×')} ${tripsW(ln.qty)}</span><span class="mc"><span class="w">${L('وصلت','arrived')}</span><b class="n">${done.length}</b><span class="w">${L('من','of')} ${ln.qty}</span></span>`;
+  if(done.length)h+=`<button class="trfold" data-fold="${ln.id}">✅ ${done.length} ${L(done.length===1?'عربية وصلت':'عربيات وصلت',done.length===1?'truck arrived':'trucks arrived')} <span class="mut">${open?'▲':'▼'}</span></button>${open?`<div class="trl">${done.map(x=>`<button class="trip" data-tl="${ln.id}" data-ti="${x.i}" data-act="edit" ${editable?'':'disabled'}>${tripInfo(x.t)}</button>`).join('')}</div>`:''}`;
+  for(const x of act){const k=tst(x.t);
+    h+=`<div class="tcard"><div class="tch"><b>${L('عربية','Truck')} ${x.i+1}</b>${tripPill(x.t)}${editable?`<button class="tedit" data-tl="${ln.id}" data-ti="${x.i}" data-act="edit" aria-label="edit">✎</button>`:''}</div>${tripBar(x.t)}${tripInfo(x.t)?`<div class="tinf">${tripInfo(x.t)}</div>`:''}
+      ${editable?(k==='load'?`<button class="tnext nb" data-tl="${ln.id}" data-ti="${x.i}" data-act="road">🚚 ${L('خرجت في الطريق (بوليصة ووزن)','Left for the site (waybill & weight)')}</button>`:`<button class="tnext nc" data-tl="${ln.id}" data-ti="${x.i}" data-act="arrive">✅ ${L('وصلت المحطة','Arrived at the station')}</button>`):''}</div>`;}
+  if(editable&&left>0)h+=`<button class="addtrip" data-tl="${ln.id}" data-act="new">＋ ${L('عربية بدأت تتحمّل','A truck started loading')} <span class="mut">(${L('فاضل','left')} ${left})</span></button>`;
+  if(editable&&left<=0&&!act.length)h+=`<span class="capn">✓ ${L('خلص المطلوب — لو فيه زيادة كلّم الإدارة تزوّد الأوردر','Order complete — if you did more, ask the office to raise the order')}</span>`;
+  return h+`</div>`;
+}
+function tripSheet(title,t0,onSave,onDel,others,mode){
+  mode=mode||'full';const needPW=mode!=='arrive',needD=mode!=='road'&&!(mode==='full'&&t0&&tst(t0)!=='done');
   const today=cairo().key;const Y0=+today.slice(0,4);const yrs=[Y0-1,Y0,Y0+1];
   const wh=(id,items)=>`<div class="wheel" id="${id}"><div class="wpad"></div>${items.map((x,i)=>`<div class="wi" data-i="${i}">${x}</div>`).join('')}<div class="wpad"></div></div>`;
   modal(`<h2>${esc(title)}<button class="x">✕</button></h2>
-   <label class="tf"><span>🧾 ${L('رقم البوليصة','Waybill number')}</span><input id="tp" inputmode="numeric" autocomplete="off" dir="ltr" value="${esc(t0?t0.p:'')}"></label>
-   <label class="tf"><span>⚖️ ${L('الوزن بالطن','Weight (tons)')}</span><input id="tw" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="${L('مثلاً 59.5','e.g. 59.5')}" value="${esc(t0?String(t0.w):'')}"></label>
-   <div class="tf"><span>📅 ${L('تاريخ الاستلام','Receipt date')}</span>
+   ${mode==='arrive'&&t0?`<div class="tinf" style="font-size:17px;margin:4px 0 8px">${tripInfo(t0)}</div>`:''}
+   ${needPW?`<label class="tf"><span>🧾 ${L('رقم البوليصة','Waybill number')}</span><input id="tp" inputmode="numeric" autocomplete="off" dir="ltr" value="${esc(t0&&t0.p?t0.p:'')}"></label>
+   <label class="tf"><span>⚖️ ${L('الوزن بالطن','Weight (tons)')}</span><input id="tw" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="${L('مثلاً 59.5','e.g. 59.5')}" value="${esc(t0&&t0.w?String(t0.w):'')}"></label>`:''}
+   ${needD?`<div class="tf"><span>📅 ${L('تاريخ الاستلام','Receipt date')}</span>
     <div class="qd"><button type="button" data-qd="-1">${L('امبارح','Yesterday')}</button><button type="button" data-qd="0">${L('النهارده','Today')}</button><button type="button" data-qd="1">${L('بكره','Tomorrow')}</button></div>
     <div class="wheels" dir="ltr">${wh('wd',Array.from({length:31},(_,i)=>i+1))}${wh('wm',MON_AR.map((m,i)=>`${i+1} <small>${LANG==='en'?MON_EN[i]:m}</small>`))}${wh('wy',yrs)}</div>
-    <div class="wsel" id="wsel"></div></div>
-   <div class="acts">${onDel?`<button class="btn danger" id="tdel">🗑 ${L('مسح النقلة','Delete trip')}</button>`:''}<button class="btn pri" id="tsave" style="font-size:18px;padding:12px 22px">✓ ${L('حفظ النقلة','Save trip')}</button></div>`);
+    <div class="wsel" id="wsel"></div></div>`:''}
+   <div class="acts">${onDel?`<button class="btn danger" id="tdel">🗑 ${L(mode==='full'&&t0&&tst(t0)!=='done'?'إلغاء العربية':'مسح النقلة',mode==='full'&&t0&&tst(t0)!=='done'?'Cancel truck':'Delete trip')}</button>`:''}<button class="btn pri" id="tsave" style="font-size:18px;padding:12px 22px">✓ ${mode==='arrive'?L('أيوه وصلت','Yes, arrived'):mode==='road'?L('خرجت في الطريق','On the road'):L('حفظ','Save')}</button></div>`);
   const mb=$('#mbox');mb.querySelector('.x').onclick=closeModal;
-  const W={wd:$('#wd'),wm:$('#wm'),wy:$('#wy')};const IH=44;
-  const idx=el=>Math.max(0,Math.min(el.querySelectorAll('.wi').length-1,Math.round(el.scrollTop/IH)));
-  const cur=()=>{const y=yrs[idx(W.wy)],m=idx(W.wm)+1;let d=idx(W.wd)+1;const dim=new Date(Date.UTC(y,m,0)).getUTCDate();if(d>dim)d=dim;return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;};
-  const mark=()=>{for(const k in W){const i=idx(W[k]);W[k].querySelectorAll('.wi').forEach((e,j)=>e.classList.toggle('on',j===i));}
-    const k=cur();const rel=k===today?L('النهارده','today'):k===addDays(today,1)?L('بكره','tomorrow'):k===addDays(today,-1)?L('امبارح','yesterday'):'';$('#wsel').textContent=`${dmy(k)}${rel?' — '+rel:''}`;
-    mb.querySelectorAll('[data-qd]').forEach(b=>b.classList.toggle('on',k===addDays(today,+b.dataset.qd)));};
-  const setK=(k,smooth)=>{const [y,m,d]=k.split('-').map(Number);const go=(el,i)=>el.scrollTo({top:i*IH,behavior:smooth?'smooth':'auto'});go(W.wd,d-1);go(W.wm,m-1);go(W.wy,Math.max(0,yrs.indexOf(y)));setTimeout(mark,smooth?350:0);};
-  for(const k in W){let t;W[k].addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(mark,80);});W[k].querySelectorAll('.wi').forEach(e=>e.onclick=()=>{W[k].scrollTo({top:+e.dataset.i*IH,behavior:'smooth'});setTimeout(mark,350);});}
-  mb.querySelectorAll('[data-qd]').forEach(b=>b.onclick=()=>setK(addDays(today,+b.dataset.qd),true));
-  requestAnimationFrame(()=>setK(t0&&t0.d?t0.d:today,false));
-  if(!t0)setTimeout(()=>{const p=$('#tp');if(p)p.focus();},250);
+  let cur=()=>t0&&t0.d||today;
+  if(needD){
+    const W={wd:$('#wd'),wm:$('#wm'),wy:$('#wy')};const IH=44;
+    const idx=el=>Math.max(0,Math.min(el.querySelectorAll('.wi').length-1,Math.round(el.scrollTop/IH)));
+    cur=()=>{const y=yrs[idx(W.wy)],m=idx(W.wm)+1;let d=idx(W.wd)+1;const dim=new Date(Date.UTC(y,m,0)).getUTCDate();if(d>dim)d=dim;return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;};
+    const mark=()=>{for(const k in W){const i=idx(W[k]);W[k].querySelectorAll('.wi').forEach((e,j)=>e.classList.toggle('on',j===i));}
+      const k=cur();const rel=k===today?L('النهارده','today'):k===addDays(today,1)?L('بكره','tomorrow'):k===addDays(today,-1)?L('امبارح','yesterday'):'';$('#wsel').textContent=`${dmy(k)}${rel?' — '+rel:''}`;
+      mb.querySelectorAll('[data-qd]').forEach(b=>b.classList.toggle('on',k===addDays(today,+b.dataset.qd)));};
+    const setK=(k,smooth)=>{const [y,m,d]=k.split('-').map(Number);const go=(el,i)=>el.scrollTo({top:i*IH,behavior:smooth?'smooth':'auto'});go(W.wd,d-1);go(W.wm,m-1);go(W.wy,Math.max(0,yrs.indexOf(y)));setTimeout(mark,smooth?350:0);};
+    for(const k in W){let t;W[k].addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(mark,80);});W[k].querySelectorAll('.wi').forEach(e=>e.onclick=()=>{W[k].scrollTo({top:+e.dataset.i*IH,behavior:'smooth'});setTimeout(mark,350);});}
+    mb.querySelectorAll('[data-qd]').forEach(b=>b.onclick=()=>setK(addDays(today,+b.dataset.qd),true));
+    requestAnimationFrame(()=>setK(t0&&t0.d?t0.d:today,false));
+  }
+  if(needPW&&!(t0&&t0.p))setTimeout(()=>{const p=$('#tp');if(p)p.focus();},250);
   $('#tsave').onclick=async()=>{
-    const p=numIn($('#tp').value).replace(/\s+/g,'');const w=parseFloat(numIn($('#tw').value));
-    if(!p){toast(L('اكتب رقم البوليصة','Enter the waybill number'),1);$('#tp').focus();return;}
-    if(!(w>0&&w<200)){toast(L('اكتب الوزن بالطن (مثلاً 59.5)','Enter the weight in tons (e.g. 59.5)'),1);$('#tw').focus();return;}
-    if((others||[]).includes(p)&&!(t0&&t0.p===p)&&!confirm(L(`رقم البوليصة ${p} متسجل قبل كده. تسجله تاني؟`,`Waybill ${p} is already recorded. Record it again?`)))return;
+    const out={};
+    if(needPW){const p=numIn($('#tp').value).replace(/\s+/g,'');const w=parseFloat(numIn($('#tw').value));
+      if(!p){toast(L('اكتب رقم البوليصة','Enter the waybill number'),1);$('#tp').focus();return;}
+      if(!(w>0&&w<200)){toast(L('اكتب الوزن بالطن (مثلاً 59.5)','Enter the weight in tons (e.g. 59.5)'),1);$('#tw').focus();return;}
+      if((others||[]).includes(p)&&!(t0&&t0.p===p)&&!confirm(L(`رقم البوليصة ${p} متسجل قبل كده. تسجله تاني؟`,`Waybill ${p} is already recorded. Record it again?`)))return;
+      out.p=p;out.w=Math.round(w*100)/100;}
+    if(needD)out.d=cur();
     const b=$('#tsave');b.disabled=true;b.textContent=L('جاري الحفظ…','Saving…');
-    const ok=await onSave({p,w:Math.round(w*100)/100,d:cur(),at:Date.now()});
-    if(ok!==false){closeModal();beep();toast(L('اتسجلت النقلة ✓','Trip saved ✓'));}else{b.disabled=false;b.textContent='✓ '+L('حفظ النقلة','Save trip');}};
-  const db_=$('#tdel');if(db_)db_.onclick=async()=>{if(!confirm(L('تمسح النقلة دي؟','Delete this trip?')))return;const ok=await onDel();if(ok!==false){closeModal();toast(L('اتمسحت','Deleted'));}};
+    const ok=await onSave(out);
+    if(ok!==false){closeModal();beep();toast(mode==='arrive'?L('تمام ✓ اتسجّلت إنها وصلت','OK ✓ marked as arrived'):mode==='road'?L('تمام ✓ العربية في الطريق','OK ✓ truck on the road'):L('اتحفظ ✓','Saved ✓'));}else{b.disabled=false;b.textContent='✓ '+L('حفظ','Save');}};
+  const db_=$('#tdel');if(db_)db_.onclick=async()=>{if(!confirm(L('متأكد؟','Are you sure?')))return;const ok=await onDel();if(ok!==false){closeModal();toast(L('اتمسحت','Deleted'));}};
 }
 function allPols(trips){return Object.values(trips||{}).flat().map(t=>t.p);}
-function supTrip(lid,i){
+function doneCount(T){return (T||[]).filter(t=>tst(t)==='done').length;}
+function supTrip(lid,i,act){
   if(opDay()!==SUP.day){toast(L('اليوم ده قفل','This day is closed'),1);return;}
   const ln=((SUP.order&&SUP.order.lines)||[]).find(l=>l.id===lid);if(!ln)return;
   const trips=JSON.parse(JSON.stringify((SUP.exec&&SUP.exec.trips)||{}));const T=trips[lid]||[];
-  if(i===null&&T.length>=ln.qty){toast(L('ده المطلوب كله. لو نفّذت أكتر كلّم الإدارة تزوّد الأوردر، وبعدين سجّل','That is the full order. If you did more, ask the office to raise the order, then record it'),1);return;}
-  const commit=async()=>{trips[lid]=T;const done={...((SUP.exec&&SUP.exec.done)||{})};done[lid]=T.length;const old=SUP.exec;SUP.exec={...(SUP.exec||{}),trips,done};SUP.dirty=true;const ok=await saveExec();if(!ok){SUP.exec=old;renderSupplier();}return ok;};
-  tripSheet(`${ln.mat} — ${ln.customer} ${ln.station}`,i===null?null:T[i],t=>{if(i===null)T.push(t);else T[i]=t;return commit();},i===null?null:()=>{T.splice(i,1);return commit();},allPols(trips));
+  const commit=async()=>{trips[lid]=T;const done={...((SUP.exec&&SUP.exec.done)||{})};done[lid]=doneCount(T);const old=SUP.exec;SUP.exec={...(SUP.exec||{}),trips,done};SUP.dirty=true;const ok=await saveExec();if(!ok){SUP.exec=old;renderSupplier();}return ok;};
+  const ttl=`${ln.mat} — ${ln.customer} ${ln.station}`;
+  if(act==='new'){
+    if(T.length>=ln.qty){toast(L('ده المطلوب كله. لو فيه عربية زيادة كلّم الإدارة تزوّد الأوردر','That is the full order. For an extra truck ask the office to raise the order'),1);return;}
+    T.push({s:'load',tL:Date.now()});commit().then(ok=>{if(ok)toast(L('تمام ✓ العربية بتتحمّل','OK ✓ truck loading'));});return;}
+  const t=T[i];if(!t)return;
+  if(act==='road')return tripSheet(ttl,t,o=>{T[i]={...t,...o,s:'road',tR:Date.now()};return commit();},null,allPols(trips),'road');
+  if(act==='arrive')return tripSheet(ttl,t,o=>{T[i]={...t,...o,s:'done',tD:Date.now()};return commit();},null,allPols(trips),'arrive');
+  tripSheet(ttl,t,o=>{T[i]={...t,...o};return commit();},()=>{T.splice(i,1);return commit();},allPols(trips),tst(t)==='load'?'road':'full');
 }
 
 /* =====================================================================
@@ -924,7 +964,9 @@ function startAdmin(){
   const qO=query(collection(db,C('orders')),where('dayKey','in',[D,P]));
   const qE=query(collection(db,C('exec')),where('dayKey','in',[D,P]));
   unsubs.push(onSnapshot(qO,s=>{S.orders={};S.prevOrders={};s.forEach(x=>{const d=x.data();(d.dayKey===D?S.orders:S.prevOrders)[d.sid]=d;});touched();render();},e=>toast('خطأ في التحميل: '+e.code,1)));
-  unsubs.push(onSnapshot(qE,s=>{S.exec={};S.prevExec={};s.forEach(x=>{const d=x.data();(d.dayKey===D?S.exec:S.prevExec)[d.sid]=d;});touched();render();},()=>{}));
+  let exFirst=true;
+  unsubs.push(onSnapshot(qE,s=>{const old=S.exec;S.exec={};S.prevExec={};s.forEach(x=>{const d=x.data();(d.dayKey===D?S.exec:S.prevExec)[d.sid]=d;});
+    if(!exFirst&&isCem())tripAlerts(old,S.exec);exFirst=false;touched();render();},()=>{}));
   unsubs.push(onSnapshot(doc(db,C('days'),D),s=>{S.hours=s.exists()?(s.data().hours||{}):{};render();},()=>{}));
   unsubs.push(onSnapshot(collection(db,C('sup')),s=>{S.sups={};s.forEach(x=>{S.sups[x.id]=x.data();});render();},()=>{}));
   getDocs(collection(db,'users')).then(s=>{USERS=[];s.forEach(x=>USERS.push({uid:x.id,...x.data()}));}).catch(()=>{});
@@ -1080,7 +1122,9 @@ function renderHome(){
     if(fCount()&&!my.length&&!lockNeeded)continue;
     let cls='none';if(t.q){cls=t.d>=t.q?'good':(t.d===0?'bad':'warn');}
     const chips=[];if(lockNeeded)chips.push('<span class="chip c-bad">🔒 مستني موافقة</span>');if(S.day===opDay())chips.push(ackChip(s.id));
-    if(o&&(o.totalQty||0)>0&&!(e&&e.total))chips.push('<span class="chip c-warn">مسجّلش</span>');
+    const allT=isCem()?Object.values((e&&e.trips)||{}).flat():[];
+    if(o&&(o.totalQty||0)>0&&!(e&&e.total)&&!allT.length)chips.push('<span class="chip c-warn">مسجّلش</span>');
+    for(const k of ['load','road']){const n=allT.filter(t=>tst(t)===k).length;if(n)chips.push(`<span class="tpl ${TST[k][2]}">${n} ${L(TST[k][0],TST[k][1])}</span>`);}
     h+=`<button class="srow st-${cls}" data-sup="${s.id}"><span class="sn">${esc(s.name)} ${chips.join('')}</span>
       <span class="sbar"><i style="width:${t.q?Math.min(100,t.d/t.q*100):0}%"></i></span>
       <span class="snum">${t.q?`<b class="n">${t.d}</b> <small class="mut">من</small> <span class="n">${t.q}</span>`:'<span class="mut">مفيش أوردر</span>'}</span><span class="go">${L('‹','›')}</span></button>`;
@@ -1153,19 +1197,27 @@ function renderSup(){
   $('#main').querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>adminExec(sid,b.dataset.ex,+b.dataset.d));
   $('#main').querySelectorAll('[data-atl]').forEach(b=>b.onclick=()=>adminTrip(sid,b.dataset.atl,b.dataset.ti===undefined?null:+b.dataset.ti));
 }
+function tripAlerts(old,now){
+  for(const sid in now){const a=(old[sid]&&old[sid].trips)||{},b=now[sid].trips||{};
+    for(const lid in b){const A=a[lid]||[];(b[lid]||[]).forEach((t,i)=>{const p=A[i];if(p&&tst(p)===tst(t)&&p.tL===t.tL)return;if(!p&&tst(t)!=='load'&&A.length>i)return;
+      const ln=((S.orders[sid]&&S.orders[sid].lines)||[]).find(l=>l.id===lid)||{};
+      const wb=t.p?L(' — بوليصة ',' — waybill ')+t.p:'';const msg=tst(t)==='load'?L('عربية بدأت تتحمّل','a truck started loading'):tst(t)==='road'?L('عربية خرجت في الطريق','a truck left for the site')+wb+(t.w?' — '+t.w+L(' طن',' t'):''):L('عربية وصلت','a truck arrived')+wb;
+      const body=`${supName(sid)}: ${msg} (${ln.customer||''} ${ln.station||''})`;beep();toast('🔔 '+body);sysNotify('تشغيل بيونير — أسمنت',body,'trip_'+sid+lid+i+tst(t));});}}
+}
 function cemAdminLine(sid,ln){
-  const T=(((S.exec[sid]||{}).trips)||{})[ln.id]||[];const tw=Math.round(T.reduce((a,t)=>a+(+t.w||0),0)*100)/100;
-  return `<div class="ol3"><span class="chip" dir="ltr">${esc(ln.mat)}</span><span class="cnt">اتنفذ <b class="n">${ln.d}</b> من <b class="n">${ln.qty}</b>${tw?` · <b class="n">${tw}</b> طن`:''}</span>
+  const T=(((S.exec[sid]||{}).trips)||{})[ln.id]||[];const D=T.filter(t=>tst(t)==='done');const tw=Math.round(D.reduce((a,t)=>a+(+t.w||0),0)*100)/100;
+  const cnt=k=>T.filter(t=>tst(t)===k).length;const pills=['load','road'].filter(k=>cnt(k)).map(k=>`<span class="tpl ${TST[k][2]}">${cnt(k)} ${L(TST[k][0],TST[k][1])}</span>`).join(' ');
+  return `<div class="ol3"><span class="chip" dir="ltr">${esc(ln.mat)}</span><span class="cnt">وصل <b class="n">${D.length}</b> من <b class="n">${ln.qty}</b>${tw?` · <b class="n">${tw}</b> طن`:''} ${pills}</span>
     ${isAdmin()?`<button class="btn" data-atl="${ln.id}">＋ نقلة</button><button class="btn" data-edit="${ln.id}">✎</button>`:''}</div>
-    ${T.length?`<div class="trl adm">${T.map((t,i)=>tripChip(t,isAdmin()?`data-atl="${ln.id}" data-ti="${i}"`:'disabled')).join('')}</div>`:''}`;
+    ${T.length?`<div class="trl adm">${T.map((t,i)=>`<button class="trip" ${isAdmin()?`data-atl="${ln.id}" data-ti="${i}"`:'disabled'}>${tripPill(t)} ${tripInfo(t)||`<span class="mut">${L('لسه مكتبش البوليصة','no waybill yet')}</span>`}</button>`).join('')}</div>`:''}`;
 }
 function adminTrip(sid,lid,i){
   if(!isAdmin())return;const o=S.orders[sid];const ln=((o&&o.lines)||[]).find(l=>l.id===lid);if(!ln)return;
   const e=S.exec[sid]||{};const trips=JSON.parse(JSON.stringify(e.trips||{}));const T=trips[lid]||[];
-  const commit=async()=>{trips[lid]=T;const done={...(e.done||{})};done[lid]=T.length;const total=Object.values(done).reduce((a,b)=>a+(+b||0),0);
+  const commit=async()=>{trips[lid]=T;const done={...(e.done||{})};done[lid]=doneCount(T);const total=Object.values(done).reduce((a,b)=>a+(+b||0),0);
     try{await setDoc(doc(db,C('exec'),`${S.day}_${sid}`),{dayKey:S.day,dayNum:dnum(S.day),sid,done,total,trips,updatedAt:serverTimestamp(),by:ME.username},{merge:true});S.exec[sid]={...e,done,total,trips};render(true);return true;}
     catch(err){toast('محصلش حفظ: '+err.code,1);return false;}};
-  tripSheet(`${supName(sid)} — ${ln.mat}`,i===null?null:T[i],t=>{if(i===null)T.push(t);else T[i]=t;return commit();},i===null?null:()=>{T.splice(i,1);return commit();},allPols(trips));
+  tripSheet(`${supName(sid)} — ${ln.mat}`,i===null?null:T[i],t=>{if(i===null)T.push({...t,s:'done',tD:Date.now()});else T[i]={...T[i],...t};return commit();},i===null?null:()=>{T.splice(i,1);return commit();},allPols(trips),'full');
 }
 async function adminExec(sid,lid,dl){
   const id=`${S.day}_${sid}`;const e=S.exec[sid]||{done:{}};const done={...(e.done||{})};done[lid]=Math.max(0,(done[lid]||0)+dl);
@@ -1410,8 +1462,8 @@ async function backupAll(){
     dl(`tashgheel-pioneer-backup-${stamp}.json`,new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
     const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;const L2=[['الشركة التابعة','اليوم','المورد','الشركة','المحطة','النوع','مطلوب','اتنفذ','الكسارة/المصنع','ملحوظة'].map(q).join(',')];
     for(const [dv,po] of [['سن',''],['أسمنت','c_']])for(const id of Object.keys(out[po+'orders']).sort()){const o=out[po+'orders'][id];const e=out[po+'exec'][id]||{};for(const ln of o.lines||[])L2.push([dv,o.dayKey,o.supplier||supName(o.sid),ln.customer,ln.station,ln.mat,ln.qty,(e.done||{})[ln.id]||0,(ln.crushers||[]).join(' / '),ln.note||''].map(q).join(','));}
-    {const T2=[['اليوم','المورد','الشركة','المحطة','النوع','رقم البوليصة','الوزن (طن)','تاريخ الاستلام'].map(q).join(',')];
-     for(const id of Object.keys(out.c_orders).sort()){const o=out.c_orders[id];const e=out.c_exec[id]||{};for(const ln of o.lines||[])for(const t of ((e.trips||{})[ln.id]||[]))T2.push([o.dayKey,o.supplier||o.sid,ln.customer,ln.station,ln.mat,t.p,t.w,t.d].map(q).join(','));}
+    {const T2=[['اليوم','المورد','الشركة','المحطة','النوع','الحالة','رقم البوليصة','الوزن (طن)','تاريخ الاستلام'].map(q).join(',')];
+     for(const id of Object.keys(out.c_orders).sort()){const o=out.c_orders[id];const e=out.c_exec[id]||{};for(const ln of o.lines||[])for(const t of ((e.trips||{})[ln.id]||[]))T2.push([o.dayKey,o.supplier||o.sid,ln.customer,ln.station,ln.mat,TST[tst(t)][0],t.p||'',t.w||'',tst(t)==='done'?t.d||'':''].map(q).join(','));}
      if(T2.length>1)setTimeout(()=>dl(`tashgheel-pioneer-cement-trips-${stamp}.csv`,new Blob(['\ufeff'+T2.join('\r\n')],{type:'text/csv;charset=utf-8'})),1200);}
     setTimeout(()=>dl(`tashgheel-pioneer-orders-${stamp}.csv`,new Blob(['﻿'+L2.join('\r\n')],{type:'text/csv;charset=utf-8'})),600);
     toast(L('اتنزلت النسخة ✓ (ملفين)','Backup downloaded ✓ (2 files)'));
@@ -1615,9 +1667,9 @@ function bindR(){$('#main').querySelectorAll('[data-rm]').forEach(b=>b.onclick=(
   const c=$('#rcsv');if(c)c.onclick=csv;const rt=$('#rtrips');if(rt)rt.onclick=tripsCsv;}
 function tripsCsv(){
   if(!R.data||!R.data.O)return;const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  const rows=[['اليوم','المورد','الشركة','المحطة','النوع','المصنع','رقم البوليصة','الوزن (طن)','تاريخ الاستلام'].map(q).join(',')];let n=0,w=0;
+  const rows=[['اليوم','المورد','الشركة','المحطة','النوع','المصنع','الحالة','رقم البوليصة','الوزن (طن)','تاريخ الاستلام'].map(q).join(',')];let n=0,w=0;
   for(const o of [...R.data.O].sort((a,b)=>a.dayKey.localeCompare(b.dayKey))){if(S.filters.s&&o.sid!==S.filters.s)continue;const e=R.data.E[`${o.dayKey}_${o.sid}`]||{};
-    for(const ln of o.lines||[]){if(!passF(ln))continue;for(const t of ((e.trips||{})[ln.id]||[])){rows.push([dmy(o.dayKey),supName(o.sid),ln.customer,ln.station,ln.mat,(ln.crushers||[]).join(' / '),t.p,t.w,dmy(t.d)].map(q).join(','));n++;w+=+t.w||0;}}}
+    for(const ln of o.lines||[]){if(!passF(ln))continue;for(const t of ((e.trips||{})[ln.id]||[])){rows.push([dmy(o.dayKey),supName(o.sid),ln.customer,ln.station,ln.mat,(ln.crushers||[]).join(' / '),TST[tst(t)][0],t.p||'',t.w||'',t.d&&tst(t)==='done'?dmy(t.d):''].map(q).join(','));if(tst(t)==='done'){n++;w+=+t.w||0;}}}}
   rows.push('');rows.push([q('الإجمالي'),q(n+' نقلة'),q(Math.round(w*100)/100+' طن')].join(','));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=`cement-trips-${R.from}_${R.to}.csv`;document.body.appendChild(a);a.click();a.remove();
 }
