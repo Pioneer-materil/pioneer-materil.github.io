@@ -323,6 +323,9 @@ details.msec summary h3{margin:0}
 .gtile .gbad{display:inline-block;background:#fde8e8;color:var(--bad);border-radius:8px;padding:1px 8px;font-weight:800;margin-top:3px}
 .gtile .ga{font-size:30px;color:var(--muted)}
 .g-stone{border-inline-start:8px solid #8a6d3b}.g-cement{border-inline-start:8px solid #6b7c93}
+.cemt button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15}
+.cemt button small{font-size:11px;font-weight:600;opacity:.8}
+.cemm{font-size:19px}
 .nm h4{margin:12px 0 6px;font-size:16px}
 .nchips{display:flex;flex-wrap:wrap;gap:6px}
 .nchip{display:inline-flex;align-items:center;gap:6px;background:#eef2f7;border-radius:999px;padding:4px 6px 4px 12px;font-weight:700;font-size:15px}
@@ -403,7 +406,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261214211909';
+const BUILD='20261214213633';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();location.reload();}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
@@ -503,7 +506,7 @@ const DICT_NAMES={
 "بيتر مكس":"Better Mix","اكسبريس":"Express","الصعيد":"El Saeed","انفينتي":"Infinity","ايجي مكس":"Egy Mix","جالف يوسف":"Gulf Youssef","جالف":"Gulf","جي بي":"GB","جيلاني":"Gilani","حسن العرباوي":"Hassan El Arabawy","ريلاينس":"Reliance","شريف العطار":"Sherif El Attar","فيلو مكس":"Velo Mix","عمرو البدري":"Amr El Badry","سليم":"Selim","ديمكس":"Demix",
 "العاصمة عدسه":"New Capital (Adasa)","زايد عدسه":"Zayed (Adasa)","التجمع":"Tagamoa","العاصمة":"New Capital","زايد":"Zayed","العاشر":"10th of Ramadan","اكتوبر":"October","أكتوبر":"October","بروكس الصعيد":"Brox El Saeed","بور سعيد انفينتي":"Port Said Infinity","ايجي مكس أكتوبر":"Egy Mix October","جالف مدينتي":"Gulf Madinaty","جي بي السخنة":"GB Sokhna","سن 6 حسن العرباوي":"Gravel 6 Hassan El Arabawy","موقع بروكس حسن":"Brox site Hassan","راس الحكمة":"Ras El Hekma","jv جلالة":"JV Galala","ريلاينس الرحاب":"Reliance Rehab","العبور الجديدة":"New Obour","بدر":"Badr","مدينتي":"Madinaty","القطامية":"Katameya","أبو رواش":"Abu Rawash",
 "أبو علي":"Abu Ali","الاخلاص":"El Ekhlas","الإخلاص":"El Ekhlas","ميد ستريد":"Mid Strid","محمد الندا":"Mohamed El Nada","ريدي روكس":"Ready Rocks","رويال الجلاله":"Royal Galala","رويال الجلالة":"Royal Galala","الوليد":"El Waleed","هيرمز":"Hermes",
-"بورتلاندي عادي":"Ordinary Portland","مقاوم للكبريتات":"Sulphate Resistant","سائب":"Bulk","شكاير":"Bags","أسمنت":"Cement","أي مصنع":"any factory","كل المصانع":"All factories","المصانع (اختياري)":"Factories (optional)","المصانع":"Factories","مصانع":"factories","مصنع":"Factory","الصلبة":"El Salba","سن 1":"Gravel 1","سن 2":"Gravel 2","سن 6":"Gravel 6","عدسة":"Adasa","عدسه":"Adasa","سن":"Gravel"
+"بورتلاندي عادي":"Ordinary Portland","بورتلاندي مخلوط":"Portland composite","خبث الأفران العالية":"Blast-furnace slag","بوزولاني":"Pozzolanic","مركب":"Composite","نوع الأسمنت":"Cement type","رتبة المقاومة":"Strength class","مقاوم للكبريتات":"Sulphate Resistant","سائب":"Bulk","شكاير":"Bags","أسمنت":"Cement","أي مصنع":"any factory","كل المصانع":"All factories","المصانع (اختياري)":"Factories (optional)","المصانع":"Factories","مصانع":"factories","مصنع":"Factory","الصلبة":"El Salba","سن 1":"Gravel 1","سن 2":"Gravel 2","سن 6":"Gravel 6","عدسة":"Adasa","عدسه":"Adasa","سن":"Gravel"
 };
 Object.assign(DICT,DICT_NAMES);
 let LANG=(()=>{try{return localStorage.getItem('po_lang')||'ar';}catch(e){return 'ar';}})();
@@ -552,7 +555,9 @@ const isCem=()=>DIV==='cement';
 const KZ1=()=>isCem()?'مصنع':'كسارة', KZN=()=>isCem()?'المصانع':'الكسارات', KZI=()=>isCem()?'🏭':'🏔️';
 const divName=d=>L(DIVS[d||DIV].ar,DIVS[d||DIV].en);
 const inDiv=u=>u.role!=='supplier'||(u.div||'stone')===DIV;
-const CEM_MATS=['بورتلاندي عادي','مقاوم للكبريتات','سائب','شكاير'];
+const CEM_TYPES=[['CEM I','بورتلاندي عادي'],['CEM II','بورتلاندي مخلوط'],['CEM III','خبث الأفران العالية'],['CEM IV','بوزولاني'],['CEM V','مركب']];
+const CEM_CLS=['32.5 N','32.5 R','42.5 N','42.5 R','52.5 N','52.5 R'];
+const CEM_MATS=CEM_TYPES.flatMap(([t])=>CEM_CLS.map(k=>t+' '+k));
 let STONE_NAMES={suppliers:[],customers:[],crushers:[],materials:[]}, CEM_RAW={};
 let unsubs=[];
 let lastData=0;
@@ -664,7 +669,7 @@ async function loadNames(){
   if(DIV!=='cement'){NAMES=st;return;}
   let c={};try{const n=await getDoc(doc(db,'meta','names_cement'));if(n.exists())c=n.data();}catch(e){}
   CEM_RAW=c;
-  NAMES={suppliers:c.suppliers||[],customers:mergeCus(st.customers||[],c.customers||[]),crushers:c.factories||[],materials:(c.materials&&c.materials.length)?c.materials:CEM_MATS.map(n=>({id:n,name:n}))};
+  NAMES={suppliers:c.suppliers||[],customers:mergeCus(st.customers||[],c.customers||[]),crushers:c.factories||[],materials:CEM_MATS.map(n=>({id:n,name:n}))};
 }
 function mergeCus(a,b){const out=a.map(c=>({...c,stations:[...(c.stations||[])]}));
   for(const c of b){const ex=out.find(x=>x.id===c.id);if(ex){for(const st of c.stations||[])if(!ex.stations.find(y=>y.id===st.id))ex.stations.push({...st,cem:true});}else out.push({...c,cem:true,stations:(c.stations||[]).map(st=>({...st,cem:true}))});}
@@ -1097,7 +1102,7 @@ function orderSheet(sid0){
   if(!isAdmin())return;
   const cus=NAMES.customers||[];if(!cus.length){toast('لسه الأسماء متنقلتش من بيونير',1);return;}
   if(!(NAMES.suppliers||[]).length){toast(isCem()?'ضيف موردين الأسمنت الأول من المزيد ← أسماء الأسمنت':'مفيش موردين',1);if(isCem())go('more');return;}
-  const W={sid:sid0||S.filters.s||null,c:null,st:null,q:{},kz:[],h:null,note:'',added:0};
+  const W={sid:sid0||S.filters.s||null,c:null,st:null,q:{},kz:[],h:null,note:'',added:0,ct:null,cc:null};
   const draw=()=>{
     if(W.c&&W.c.stations.length===1)W.st=W.c.stations[0];
     const curH=W.st?((S.hours[W.st.id]||{}).t||''):'';const hsel=W.h!==null?W.h:curH;
@@ -1107,7 +1112,7 @@ function orderSheet(sid0){
      <h4>1. المورد</h4><div class="pick sm">${(NAMES.suppliers||[]).map(s=>`<button data-s="${s.id}" class="${W.sid===s.id?'on':''}">${esc(s.name)}</button>`).join('')}</div>
      <h4>2. الشركة</h4><div class="pick sm">${cus.map(c=>`<button data-c="${c.id}" class="${W.c&&W.c.id===c.id?'on':''}">${esc(c.name)}</button>`).join('')}</div>
      ${W.c?`<h4>3. المحطة</h4><div class="pick sm">${W.c.stations.map(s=>`<button data-t="${s.id}" class="${W.st&&W.st.id===s.id?'on':''}">${esc(s.short)}</button>`).join('')}</div>`:''}
-     ${W.st?`<h4>4. عدد العربيات</h4><div>${(NAMES.materials||[]).map(m=>`<div class="matrow"><b>${esc(m.name)}</b><span class="cnt"><button data-m="${esc(m.name)}" data-d="-1">−</button><span class="v">${W.q[m.name]||0}</span><button data-m="${esc(m.name)}" data-d="1">+</button></span></div>`).join('')}</div>
+     ${W.st?`${isCem()?cemPicker(W):`<h4>4. عدد العربيات</h4><div>${(NAMES.materials||[]).map(m=>`<div class="matrow"><b>${esc(m.name)}</b><span class="cnt"><button data-m="${esc(m.name)}" data-d="-1">−</button><span class="v">${W.q[m.name]||0}</span><button data-m="${esc(m.name)}" data-d="1">+</button></span></div>`).join('')}</div>`}
       <h4>5. المحطة شغالة لحد إمتى النهارده؟</h4><div class="pick sm">${HOUR_PRESETS.map(([t,l])=>`<button data-h="${t}" class="${hsel===t?'on':''}">${l}</button>`).join('')}<input type="time" id="hcus" value="${HOUR_PRESETS.some(p=>p[0]===hsel)?'':esc(hsel)}" title="ميعاد تاني"></div>
       <h4>6. ${KZN()} (اختياري)</h4><div class="pick sm">${(NAMES.crushers||[]).map(k=>`<button data-k="${esc(k.name)}" class="${W.kz.includes(k.name)?'on':''}">${esc(k.name)}</button>`).join('')}</div>
       <h4>7. ملحوظة (اختياري)</h4><input type="text" id="wnote" value="${esc(W.note)}" placeholder="مثلاً: المحطة رقم 2 / ورا البوابة" style="width:100%;font-size:16px;padding:10px">`:''}
@@ -1117,6 +1122,8 @@ function orderSheet(sid0){
     mb.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{W.sid=b.dataset.s;draw();});
     mb.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{W.c=cus.find(x=>x.id===b.dataset.c);W.st=null;W.h=null;draw();});
     mb.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{W.st=W.c.stations.find(x=>x.id===b.dataset.t);W.h=null;draw();});
+    mb.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{W.ct=b.dataset.ct;const st=mb.scrollTop;draw();$('#mbox').scrollTop=st;});
+    mb.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{W.cc=b.dataset.cc;const st=mb.scrollTop;draw();$('#mbox').scrollTop=st;});
     mb.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{W.q[b.dataset.m]=Math.max(0,(W.q[b.dataset.m]||0)+(+b.dataset.d));const st=mb.scrollTop;draw();$('#mbox').scrollTop=st;});
     mb.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{W.h=b.dataset.h;const st=mb.scrollTop;draw();$('#mbox').scrollTop=st;});
     const wn=$('#wnote');if(wn)wn.oninput=()=>{W.note=wn.value;};
@@ -1128,10 +1135,18 @@ function orderSheet(sid0){
       const cur=(S.orders[W.sid]&&S.orders[W.sid].lines)||[];
       const ok=await saveOrder(W.sid,[...cur,...add],true);
       if(ok){if(W.h!==null&&W.h!==((S.hours[W.st.id]||{}).t||''))await saveHour(W.st.id,W.h);
-        W.added+=add.length;W.c=null;W.st=null;W.q={};W.kz=[];W.h=null;W.note='';draw();$('#mbox').scrollTop=0;render();}
+        W.added+=add.length;W.c=null;W.st=null;W.q={};W.ct=null;W.cc=null;W.kz=[];W.h=null;W.note='';draw();$('#mbox').scrollTop=0;render();}
       else $('#wsave').disabled=false;
     };
   };draw();
+}
+function cemPicker(W){
+  const cur=W.ct&&W.cc?W.ct+' '+W.cc:null;
+  const row=m=>`<div class="matrow"><b dir="ltr" class="cemm">${esc(m)}</b><span class="cnt"><button data-m="${esc(m)}" data-d="-1">−</button><span class="v">${W.q[m]||0}</span><button data-m="${esc(m)}" data-d="1">+</button></span></div>`;
+  const others=Object.keys(W.q).filter(m=>W.q[m]>0&&m!==cur);
+  return `<h4>4. ${L('نوع الأسمنت','Cement type')}</h4><div class="pick sm cemt">${CEM_TYPES.map(([t,ar])=>`<button data-ct="${t}" class="${W.ct===t?'on':''}"><b dir="ltr">${t}</b><small>${esc(L(ar,DICT[ar]||ar))}</small></button>`).join('')}</div>
+   ${W.ct?`<h4>${L('رتبة المقاومة','Strength class')}</h4><div class="pick sm">${CEM_CLS.map(k=>`<button data-cc="${k}" class="${W.cc===k?'on':''}" dir="ltr">${k}</button>`).join('')}</div>`:''}
+   ${cur||others.length?`<h4>${L('عدد العربيات','Number of trucks')}</h4>${cur?row(cur):''}${others.map(row).join('')}`:''}`;
 }
 function editLine(sid,lid){
   const lines=[...((S.orders[sid]&&S.orders[sid].lines)||[])];const i=lines.findIndex(l=>l.id===lid);if(i<0)return;
@@ -1220,8 +1235,8 @@ function namesMgrHTML(){
    <div class="nrow"><input id="nm-suppliers" placeholder="${L('اسم المورد','Supplier name')}"><input id="nm-suppliers-en" dir="ltr" placeholder="${L('بالإنجليزي (اختياري)','English (optional)')}"><button class="btn pri" data-nadd="suppliers">＋ ${L('إضافة','Add')}</button></div>
    <h4>🏭 ${L('المصانع','Factories')}</h4><div class="nchips">${list('factories',c.factories||[])}</div>
    <div class="nrow"><input id="nm-factories" placeholder="${L('اسم المصنع','Factory name')}"><input id="nm-factories-en" dir="ltr" placeholder="${L('بالإنجليزي (اختياري)','English (optional)')}"><button class="btn pri" data-nadd="factories">＋ ${L('إضافة','Add')}</button></div>
-   <h4>🧱 ${L('أنواع الأسمنت','Cement types')}</h4><div class="nchips">${list('materials',cemMats())}</div>
-   <div class="nrow"><input id="nm-materials" placeholder="${L('النوع','Type')}"><input id="nm-materials-en" dir="ltr" placeholder="${L('بالإنجليزي (اختياري)','English (optional)')}"><button class="btn pri" data-nadd="materials">＋ ${L('إضافة','Add')}</button></div>
+   <h4>🧱 ${L('أنواع الأسمنت','Cement types')}</h4><div class="nchips">${CEM_TYPES.map(([t,ar])=>`<span class="nchip" style="padding-inline-end:12px"><b dir="ltr">${t}</b>&nbsp;${esc(ar)}</span>`).join('')}</div>
+   <p class="note" style="margin:6px 0 0">${L('الرتب:','Classes:')} <span dir="ltr">${CEM_CLS.join(' · ')}</span></p>
    <h4>📍 ${L('محطات زيادة للأسمنت','Extra cement stations')}</h4><p class="note" style="margin:0 0 6px">${L('كل شركات ومحطات بيونير موجودة. ضيف هنا بس المحطة اللي مش موجودة.','All Pioneer companies and stations are already here. Add only a missing one.')}</p><div class="nchips">${extra.join('')||none}</div>
    <div class="nrow"><select id="nm-cus"><option value="">${L('اختار الشركة','Pick company')}</option>${cus.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}<option value="__new">＋ ${L('شركة جديدة','New company')}</option></select>
     <input id="nm-cusnew" placeholder="${L('اسم الشركة الجديدة','New company name')}" style="display:none"><input id="nm-st" placeholder="${L('اسم المحطة','Station name')}"><button class="btn pri" id="nm-addst">＋ ${L('إضافة','Add')}</button></div>
