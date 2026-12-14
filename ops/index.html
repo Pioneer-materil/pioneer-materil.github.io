@@ -403,8 +403,8 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,collection
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261214203911';
-async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)location.reload();}}catch(e){}}
+const BUILD='20261214205108';
+async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();location.reload();}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
 const DAY_START=8;          // operating day 8:00 → 8:00
@@ -522,7 +522,7 @@ const trObs=new MutationObserver(ms=>{if(LANG!=='en')return;for(const m of ms){i
 trObs.observe(document.body,{childList:true,subtree:true,characterData:true});
 {const _cf=window.confirm.bind(window);window.confirm=m=>_cf(LANG==='en'?trText(String(m)):m);}
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';document.querySelectorAll('.langbtn').forEach(b=>b.textContent=LANG==='ar'?'English':'عربي');if(LANG==='en')trNode(document.body);}
-function setLang(l){LANG=l;try{localStorage.setItem('po_lang',l);}catch(e){}location.reload();}
+function setLang(l){LANG=l;try{localStorage.setItem('po_lang',l);}catch(e){}keepDiv();location.reload();}
 document.querySelectorAll('.langbtn').forEach(b=>b.onclick=()=>setLang(LANG==='ar'?'en':'ar'));
 /* ---------- ui helpers ---------- */
 let toastT;
@@ -542,7 +542,8 @@ function notifiedOnce(tag){const k='pn_'+tag;try{if(localStorage.getItem(k))retu
 let ME=null;                 // profile {uid,username,name,role,sid,active}
 let NAMES={suppliers:[],customers:[],crushers:[],materials:[]};
 /* group of companies: stone (سن) and cement (أسمنت) — same screens, separate data */
-let DIV='stone', DIVSEL=(()=>{try{return sessionStorage.getItem('po_div')||null;}catch(e){return null;}})();
+let DIV='stone', DIVSEL=(()=>{try{const k=JSON.parse(sessionStorage.getItem('po_div_keep')||'null');sessionStorage.removeItem('po_div_keep');sessionStorage.removeItem('po_div');return k&&Date.now()-k.t<60000?k.d:null;}catch(e){return null;}})();
+function keepDiv(){try{if(DIVSEL)sessionStorage.setItem('po_div_keep',JSON.stringify({d:DIVSEL,t:Date.now()}));}catch(e){}}
 const DIVS={stone:{ar:'سن',en:'Gravel',ic:'🪨'},cement:{ar:'أسمنت',en:'Cement',ic:'🏭'}};
 const DCOLS=new Set(['orders','exec','days','sup','requests']);
 const C=n=>DIV==='cement'&&DCOLS.has(n)?'c_'+n:n;
@@ -610,7 +611,7 @@ async function changePw(){
       }else{toast(L('محصلش: ','Failed: ')+e.code,1);$('#cpgo').disabled=false;}
     }};
 }
-$('#logoutbtn').onclick=async()=>{stopAll();try{sessionStorage.removeItem('po_div');}catch(e){}DIVSEL=null;await signOut(auth);};
+$('#logoutbtn').onclick=async()=>{stopAll();DIVSEL=null;await signOut(auth);};
 $('#refbtn').onclick=()=>{const b=$('#refbtn');const o=b.innerHTML;b.innerHTML='<span class="spinning">⟳</span>';start(true).finally(()=>setTimeout(()=>{b.innerHTML=o;},600));};
 $('#home').onclick=()=>{if(isStaff())go('home');};
 $('#backbtn').onclick=()=>go('home');
@@ -648,10 +649,10 @@ function mergeCus(a,b){const out=a.map(c=>({...c,stations:[...(c.stations||[])]}
   return out;}
 function showDivChip(){const b=$('#divbtn');document.body.classList.toggle('hasdiv',isStaff());if(!isStaff()){b.hidden=true;return;}
   b.hidden=false;b.innerHTML=`${DIVS[DIV].ic} ${esc(divName())} <span class="sw">⇄</span><span class="badge" id="divbadge" hidden></span>`;}
-function enterDiv(d){DIVSEL=d;DIV=d;try{sessionStorage.setItem('po_div',d);}catch(e){}
+function enterDiv(d){DIVSEL=d;DIV=d;
   Object.assign(S,{orders:{},exec:{},prevOrders:{},prevExec:{},requests:{},hours:{},sups:{},view:'home',sid:null,filters:{}});
   window.scrollTo(0,0);start(true);}
-function toGroup(){DIVSEL=null;document.body.classList.remove('hasdiv');try{sessionStorage.removeItem('po_div');}catch(e){}stopAll();showGroup();}
+function toGroup(){DIVSEL=null;document.body.classList.remove('hasdiv');stopAll();showGroup();}
 $('#divbtn').onclick=()=>{if(isStaff())toGroup();};
 async function showGroup(){
   stopAll();S.view='group';
@@ -686,7 +687,10 @@ async function start(force){
 
 /* refresh: every 30s re-check day/locks; re-sync when the page comes back */
 setInterval(()=>{if(!ME)return;tick();},30000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ME)start(true);});
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}
+  if(!ME)return;if(DIVSEL&&ME.role!=='supplier'&&hiddenAt&&Date.now()-hiddenAt>20*60e3){DIVSEL=null;document.body.classList.remove('hasdiv');}
+  hiddenAt=0;start(true);});
 window.addEventListener('pageshow',e=>{if(e.persisted&&ME)start(true);});
 window.addEventListener('online',()=>{if(ME)start(true);});
 let lastOp=opDay();
@@ -1146,7 +1150,7 @@ function renderMore(){
   if(isCem()&&isAdmin())bindNamesMgr();
   $('#main').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;
     if(m==='users')go('users');else if(m==='hours')go('hours');else if(m==='backup')backupAll();else if(m==='lang')setLang(LANG==='ar'?'en':'ar');
-    else if(m==='out'){stopAll();try{sessionStorage.removeItem('po_div');}catch(e){}DIVSEL=null;signOut(auth);}else askNotify().then(()=>render(true));});
+    else if(m==='out'){stopAll();DIVSEL=null;signOut(auth);}else askNotify().then(()=>render(true));});
   loadMoreData();
 }
 async function loadMoreData(){
