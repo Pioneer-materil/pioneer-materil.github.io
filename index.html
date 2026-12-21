@@ -308,6 +308,9 @@ html.dark .mchip.a.on{background:var(--c0)!important;color:#fff!important}
 .co .cgo{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:0;background:var(--brand2);color:#fff;font-weight:700;cursor:pointer;font-family:inherit}
 html.dark .co .cgo{color:#0e1621}
 .cosh{font-size:18px;font-weight:800;margin:4px 0 10px}
+.pms{position:relative;display:inline-block}.pms-b{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit;cursor:pointer;min-width:150px;text-align:start}
+.pms-p{position:absolute;z-index:60;top:calc(100% + 4px);inset-inline-start:0;min-width:100%;width:max-content;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px 0}.pms-p[hidden]{display:none}
+.pms-i{display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;white-space:nowrap}.pms-i:hover{background:rgba(19,66,126,.07)}.pms-i.on{font-weight:700;color:var(--brand2)}.pms-c{width:18px;height:18px;border:1.5px solid var(--line);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}.pms-i.on .pms-c{background:var(--brand2);border-color:var(--brand2);color:#fff}
 </style>
 </head>
 <body>
@@ -482,7 +485,9 @@ const fullMs = months.filter((m) => m < curM);
 const lastFull = fullMs[fullMs.length - 1], prevFull = fullMs[fullMs.length - 2];
 const DETAIL_FROM = '2026-10';
 let period = ''; let REPORT = false;
-const inP = (r) => !period || r.month === period;
+const pList = () => period ? period.split(',') : []; const pIn = (m) => !period || pList().includes(String(m || '').slice(0, 7)); const pLast = () => pList().slice().sort().pop() || '';
+const PL = (p) => { const l = String(p || '').split(',').filter(Boolean).sort(); if (!l.length) return ''; if (l.length === 1) return ML(l[0]); return l.map((m) => MLs(m)).join(' + '); };
+const inP = (r) => pIn(r.month);
 const bal = (kind) => { const m = new Map(); D.balances.filter((r) => r.kind === kind).forEach((r) => m.set(r.name, r.balance)); return m; };
 const tot = (k) => sum(D.balances.filter((r) => r.kind === k), (r) => r.balance);
 const C = {};
@@ -502,8 +507,8 @@ C.netProfit = C.ytd.gross - C.opex;
 const mrow = (m) => D.monthly.find((r) => r.month === m) || {};
 const PKEYS = ['profit_month', 'cust_month', 'sup_month', 'kas_month', 'cash_month', 'exp_month', 'monthly'];
 let SWAP = false;
-function withP(fn) { if (!period || SWAP) return fn(); const sv = {}; PKEYS.forEach((k) => { if (Array.isArray(D[k])) { sv[k] = D[k]; D[k] = D[k].filter((r) => r.month === period); } }); const si = D.invoices, so = C.open, sd = C.due; const im = (r) => (r.period_from || '').slice(0, 7) === period; D.invoices = si.filter(im); C.open = so.filter(im); const sT = C.dueT; /* overdue is always 'as of today', whatever month is picked */ SWAP = true; try { return fn(); } finally { SWAP = false; Object.assign(D, sv); D.invoices = si; C.open = so; C.due = sd; C.dueT = sT; } }
-function relabel(box) { if (!period) return; const mn = ML(period); box.querySelectorAll('.stat .lbl, .kpi .lbl, th').forEach((e) => { const s = e.textContent; let n = s.replace(/السنة|للسنة/g, mn).replace(/^Year /, mn + ' ').replace(/ Year$/, ' ' + mn); if (n !== s) e.textContent = n; }); }
+function withP(fn) { if (!period || SWAP) return fn(); const sv = {}; PKEYS.forEach((k) => { if (Array.isArray(D[k])) { sv[k] = D[k]; D[k] = D[k].filter((r) => pIn(r.month)); } }); const si = D.invoices, so = C.open, sd = C.due; const im = (r) => pIn((r.period_from || '').slice(0, 7)); D.invoices = si.filter(im); C.open = so.filter(im); const sT = C.dueT; /* overdue is always 'as of today', whatever month is picked */ SWAP = true; try { return fn(); } finally { SWAP = false; Object.assign(D, sv); D.invoices = si; C.open = so; C.due = sd; C.dueT = sT; } }
+function relabel(box) { if (!period) return; const mn = PL(period); box.querySelectorAll('.stat .lbl, .kpi .lbl, th').forEach((e) => { const s = e.textContent; let n = s.replace(/السنة|للسنة/g, mn).replace(/^Year /, mn + ' ').replace(/ Year$/, ' ' + mn); if (n !== s) e.textContent = n; }); }
 const NOPER = ['cashflow', 'payplan', 'check', 'fixed', 'prices', 'loans'];
 const l3 = fullMs.slice(-3);
 C.avgSales3 = l3.length ? sum(l3, (m) => (mrow(m).sales || 0) + (mrow(m).vat || 0)) / l3.length : 0;
@@ -790,7 +795,7 @@ function pageCharts() { const vis = (n) => !!(n.offsetParent || n.getClientRects
 function pageDl(btn) {
   document.querySelectorAll('.dlmenu').forEach((x) => x.remove());
   const ab = [...main.querySelectorAll('.anah button.tdl')].find((x) => x._ana && x.isConnected); if (ab) { ab._ana(btn); return; }
-  const title = clnTxt(crumb.textContent || 'Pioneer').replace(/\s*›\s*/g, ' — ') + (period ? ' — ' + ML(period) : '');
+  const title = clnTxt(crumb.textContent || 'Pioneer').replace(/\s*›\s*/g, ' — ') + (period ? ' — ' + PL(period) : '');
   const r = btn.getBoundingClientRect(); const mnu = el('div', {class: 'dlmenu', style: `bottom:${innerHeight - r.top + 6}px;${LANG === 'ar' ? 'left' : 'right'}:12px`});
   const go2 = (f) => async () => { mnu.remove(); const S = pageSpecs(); if (!S.length) { alert(L('مفيش جداول ظاهرة في الصفحة دي للتنزيل', 'No tables shown on this page')); return; } try { await f(S); } catch (e) { alert(L('حصلت مشكلة في التنزيل: ', 'Download failed: ') + e.message); } };
   mnu.append(el('div', {style: 'padding:8px 12px;font-size:12.5px;color:#6b7a8c;border-bottom:1px solid #e3e9f2'}, L('بينزل اللي ظاهر قدامك بالفلتر الحالي', 'Downloads what is shown with the current filters')),
@@ -823,14 +828,24 @@ function table(cols, rows, total, onRow) {
       const cell = (c, r) => { const v = r[c.k]; return c.t ? txt(v) : (v == null || v === '' ? '' : c.p ? clnTxt(P(v)) : c.d ? F2(v) : F(v)); };
       let ttl = ''; let n = w.previousElementSibling; while (n && !ttl) { if (/^H[23]$/.test(n.tagName) || n.classList.contains('bar')) ttl = clnTxt((n.querySelector('h3') || n).textContent); n = n.previousElementSibling; }
       const pg = clnTxt((document.querySelector('.ptitle, .bar h2, h2') || {}).textContent || '');
-      tblDlMenu(e.currentTarget, {title: (ttl || pg || 'Pioneer') + (period ? ' — ' + ML(period) : ''), head: cols.map((c) => clnTxt(c.h) + (!c.t && !c.p && UNIT[c.u || unitOf(c.h)]() ? ' (' + UNIT[c.u || unitOf(c.h)]() + ')' : '')), rows: rs.map((r) => cols.map((c) => cell(c, r))), raw: rs.map((r) => cols.map((c) => c.t || c.p ? null : r[c.k])), tot: total ? cols.map((c) => cell(c, total)) : null, num: cols.map((c) => !c.t), money: cols.map((c) => !c.t && !c.p && (c.u || unitOf(c.h)) === 'm')}); });
+      tblDlMenu(e.currentTarget, {title: (ttl || pg || 'Pioneer') + (period ? ' — ' + PL(period) : ''), head: cols.map((c) => clnTxt(c.h) + (!c.t && !c.p && UNIT[c.u || unitOf(c.h)]() ? ' (' + UNIT[c.u || unitOf(c.h)]() + ')' : '')), rows: rs.map((r) => cols.map((c) => cell(c, r))), raw: rs.map((r) => cols.map((c) => c.t || c.p ? null : r[c.k])), tot: total ? cols.map((c) => cell(c, total)) : null, num: cols.map((c) => !c.t), money: cols.map((c) => !c.t && !c.p && (c.u || unitOf(c.h)) === 'm')}); });
     w.classList.add('hasdl'); w.prepend(el('div', {class: 'tdlbar'}, b)); }
   return w;
 }
 let NODL = false;
 const stat = (lbl, val, cls, fn) => { fn = fn || ((e) => autoDrill(lbl)); return el(fn ? 'button' : 'div', {class: 'stat' + (fn ? ' click' : ''), type: fn ? 'button' : null, on: fn || null}, el('div', {class: 'lbl'}, lbl), el('div', {class: 'val ' + (cls || '')}, isNum(val) ? withUel(val, unitOf(lbl)) : val)); };
 const stats = (arr) => el('div', {class: 'stats'}, arr.filter(Boolean).map(([l, v, c, f]) => stat(l, v, c, f)));
-const periodSel = (rerender) => { const s = el('select', {'aria-label': L('الفترة', 'Period')}); s.append(new Option(L('السنة كلها', 'Full year'), ''), ...months.slice().reverse().map((m) => new Option(ML(m), m))); s.value = period; s.addEventListener('change', () => { period = s.value; rerender(); }); return s; };
+const periodSel = (rerender) => { const w = el('div', {class: 'pms'}); const btn = el('button', {type: 'button', class: 'pms-b'}); const pan = el('div', {class: 'pms-p', hidden: true});
+  const lab = () => { btn.textContent = (period ? PL(period) : L('السنة كلها', 'Full year')) + '  ▾'; };
+  const sel = new Set(pList()); let dirty = false;
+  const apply = () => { pan.hidden = true; if (!dirty) return; dirty = false; period = [...sel].sort().join(','); lab(); rerender(); };
+  const row = (txt, on, f) => el('div', {class: 'pms-i' + (on ? ' on' : ''), on: f}, el('span', {class: 'pms-c'}, on ? '✓' : ''), txt);
+  const draw = () => { pan.replaceChildren(row(L('السنة كلها', 'Full year'), !sel.size, () => { if (sel.size) { sel.clear(); dirty = true; } apply(); }),
+      ...months.slice().reverse().map((m) => row(ML(m), sel.has(m), () => { sel.has(m) ? sel.delete(m) : sel.add(m); dirty = true; draw(); }))); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); if (!pan.hidden) return apply(); sel.clear(); pList().forEach((m) => sel.add(m)); dirty = false; draw(); pan.hidden = false; });
+  pan.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', (e) => { if (pan.hidden || w.contains(e.target)) return; e.stopPropagation(); e.preventDefault(); apply(); }, true);
+  lab(); w.append(btn, pan); return w; };
 const bar = (title, back, ...extra) => el('div', {class: 'bar'}, el('button', {class: 'back', on: () => go(back)}, L('→ رجوع', '← Back')), el('h2', {}, title), ...extra);
 const ICON = {bad: '!', warn: '!', good: '✓', info: 'i'};
 function insights(title, items) {
@@ -1065,7 +1080,7 @@ MODS.payrep = {icon: '📋', t: ['تقرير الصرفية', 'Payments report']
     const PK = 'pz_payrep'; const ST = (() => { try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch (e) { return {}; } })(); ST.chq = ST.chq || {}; ST.lines = ST.lines || {}; if (ST.pay) { Object.keys(ST.pay).forEach((n) => { if (!ST.lines[n] && +ST.pay[n]) ST.lines[n] = [{a: +ST.pay[n], f: (ST.from || {})[n] || '', c: (ST.chqOf || {})[n] || ''}]; }); delete ST.pay; delete ST.from; delete ST.chqOf; }
     const save = () => { try { localStorage.setItem(PK, JSON.stringify(ST)); } catch (e) {} };
     const today = (() => { try { return new Date().toLocaleDateString('en-CA', {timeZone: 'Africa/Cairo'}); } catch (e) { return new Date().toISOString().slice(0, 10); } })();
-    const asof = period && /^\d{4}-\d{2}$/.test(period) ? (period >= today.slice(0, 7) ? today : (() => { const [y, m] = period.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); })()) : today;
+    const asof = period && /^\d{4}-\d{2}$/.test(pLast()) ? (pLast() >= today.slice(0, 7) ? today : (() => { const [y, m] = pLast().split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); })()) : today;
     const after = (d) => d && d > asof;
     const TR0 = D.trips || [], CT0 = (D.cash_tx || []);
     // balances rolled back to the chosen date (current balance minus what happened after it)
@@ -1359,7 +1374,7 @@ MODS.cash = {icon: '🏦', t: ['البنوك والخزنة', 'Banks & Cash'],
     const b = D.balances.find((r) => r.name === n && r.kind === 'بنك/خزنة');
     box.append(stats([[L('الرصيد الحالي', 'Current balance'), F(b ? b.balance : 0), b && b.balance < 0 ? 'bad' : ''], [L('إجمالي الداخل', 'Total in'), F(sum(c.filter((r) => r.amount > 0), (r) => r.amount))], [L('إجمالي الخارج', 'Total out'), F(-sum(c.filter((r) => r.amount < 0), (r) => r.amount))]]));
     if (D.cash_tx) { const tx = D.cash_tx.filter((x) => x.ac === n && txP(x)); const ty = uniq(tx.map((x) => x.ty)).map((t) => { const y = tx.filter((x) => x.ty === t); return {t, ty: TR(t), n: y.length, in: sum(y.filter((x) => x.a > 0), (x) => x.a) || null, out: -sum(y.filter((x) => x.a < 0), (x) => x.a) || null, y}; }).sort((a, b) => (b.in || 0) + (b.out || 0) - (a.in || 0) - (a.out || 0));
-      if (ty.length) box.append(el('h3', {}, L('حسب النوع (دوس تشوف من مين / لمين)', 'By type (tap for from/to whom)')), table([{h: L('النوع', 'Type'), k: 'ty', t: 1}, {h: L('عدد', 'Count'), k: 'n', u: 'n'}, {h: L('داخل', 'In'), k: 'in'}, {h: L('خارج', 'Out'), k: 'out'}], ty, null, (r) => cashParties(r.y, r.ty + ' — ' + TR(n) + (period ? ' — ' + ML(period) : '')))); }
+      if (ty.length) box.append(el('h3', {}, L('حسب النوع (دوس تشوف من مين / لمين)', 'By type (tap for from/to whom)')), table([{h: L('النوع', 'Type'), k: 'ty', t: 1}, {h: L('عدد', 'Count'), k: 'n', u: 'n'}, {h: L('داخل', 'In'), k: 'in'}, {h: L('خارج', 'Out'), k: 'out'}], ty, null, (r) => cashParties(r.y, r.ty + ' — ' + TR(n) + (period ? ' — ' + PL(period) : '')))); }
     if (c.length) box.append(el('h3', {}, L('الحركة حسب الشهر', 'Movements by month')), table([{h: L('الشهر', 'Month'), k: 'month', t: 1}, ...types.map((t, i) => ({h: TR(t), k: 't' + i, neg: 1})), {h: L('الصافي', 'Net'), k: 'net', neg: 1}], rows.map((r, i) => ({...r, _m: ms[i]})), T, D.cash_tx ? (r) => r._m && cashDrill(n, 0, L('حركة الشهر', 'Month movements'), r._m) : null)); }
 };
 MODS.loans = {icon: '🤝', t: ['السلف', 'Loans'],
@@ -1499,7 +1514,7 @@ MODS.expenses = {icon: '💸', t: ['المصروفات', 'Expenses'],
 MODS.tax = {icon: '🏛️', t: ['الضرايب', 'VAT'],
   sub: () => L(`ضريبة السنة ${Mm(C.ytd.vat)}`, `Year VAT ${Mm(C.ytd.vat)}`),
   list(box) {
-    const ms = period ? [period] : months; const taxable = (m) => sum(D.cust_month.filter((r) => r.month === m && r.vat > 0), (r) => r.sales);
+    const ms = period ? pList() : months; const taxable = (m) => sum(D.cust_month.filter((r) => r.month === m && r.vat > 0), (r) => r.sales);
     box.append(stats([[L('ضريبة القيمة المضافة للسنة', 'Year output VAT'), F(sum(ms, (m) => mrow(m).vat || 0))], [L('مبيعات خاضعة للضريبة', 'Taxable sales'), F(sum(ms, taxable))], lastFull ? [L('ضريبة ' + ML(lastFull), ML(lastFull) + ' VAT'), F(mrow(lastFull).vat)] : null].filter(Boolean)));
     box.append(insights(L('اقتراحات', 'Suggestions'), [['info', L(`ضريبة ١٤٪ على مبيعات العملاء الخاضعين للضريبة. ضريبة ${lastFull ? ML(lastFull) : ''}: ${Fm(lastFull ? mrow(lastFull).vat : 0)}.`, `14% VAT on taxable customers' sales. ${lastFull ? ML(lastFull) : ''} VAT: ${Fm(lastFull ? mrow(lastFull).vat : 0)}.`), L('جهّز إقرار الشهر من الجدول تحت، وقارنه بفواتير الشراء اللي عليها ضريبة.', 'Prepare the monthly return from the table below and reconcile with input-VAT purchase invoices.')]]));
     box.append(charts(chartPanel(L('الضريبة كل شهر', 'Monthly VAT'), (bx) => colChart(bx, ms, [{name: L('الضريبة', 'VAT'), vals: ms.map((m) => mrow(m).vat), color: COL[0]}]))));
@@ -1593,6 +1608,7 @@ function anaDefault() { const T = D.trips || []; const ds = T.map((r) => r.d).fi
   const m = last.slice(0, 7); const pm = (() => { let y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1; if (!mo) { mo = 12; y--; } return y + '-' + String(mo).padStart(2, '0'); })();
   const end = (x) => x + '-' + String(new Date(Date.UTC(+x.slice(0, 4), +x.slice(5, 7), 0)).getUTCDate()).padStart(2, '0');
   const e2 = end(pm); const same = pm + '-' + last.slice(8);
+  if (period && period.includes(',')) { const l = pList().sort(); return {per: period, a1: l[0] + '-01', a2: end(l[l.length - 1]), ms: l, cmp: false, b1: l[0] + '-01', b2: end(l[l.length - 1]), mb: [], by: 'm', cu: '', st: '', su: '', kz: ''}; }
   if (period && /^\d{4}-\d{2}$/.test(period)) { const P0 = period; let y = +P0.slice(0, 4), mo = +P0.slice(5, 7) - 1; if (!mo) { mo = 12; y--; } const pp = y + '-' + String(mo).padStart(2, '0'); return {per: period, a1: P0 + '-01', a2: end(P0), cmp: false, b1: pp + '-01', b2: end(pp), by: 'm', cu: '', st: '', su: '', kz: ''}; }
   if (!period) return {per: '', a1: (ds[0] || last).slice(0, 4) + '-01-01', a2: last, cmp: false, b1: pm + '-01', b2: e2, by: 'm', cu: '', st: '', su: '', kz: ''};
   return {per: period, a1: m + '-01', a2: last, cmp: true, b1: pm + '-01', b2: same < e2 ? same : e2, by: 'm', cu: '', st: '', su: '', kz: ''}; }
@@ -1848,13 +1864,13 @@ MODS.analysis = {icon: '📑', t: ['التقارير والتحاليل', 'Repor
   sub: () => { const T = D.trips || []; const m = (T.map((r) => r.d).sort().pop() || '').slice(0, 7); const s = sum(T.filter((r) => r.d.startsWith(m)), (r) => r.a); return L(`مبيعات ${ML(m)}: ${Mm(s)}`, `${ML(m)} sales: ${Mm(s)}`); },
   list(box) { anaView(box, 'all'); }};
 MODS.qty = {icon: '📦', t: ['الكميات', 'Quantities'],
-  sub: () => { const T = D.trips || []; const p = period; const rs = p ? T.filter((r) => r.d.startsWith(p)) : T; return withU(F(sum(rs, (r) => r.q)), 'q') + (p ? ' · ' + ML(p) : L(' · كل الفترة', ' · all time')); },
+  sub: () => { const T = D.trips || []; const p = period; const rs = p ? T.filter((r) => pIn(r.d)) : T; return withU(F(sum(rs, (r) => r.q)), 'q') + (p ? ' · ' + PL(p) : L(' · كل الفترة', ' · all time')); },
   list(box) { anaView(box, 'qty'); }};
 const MODS_HIDDEN = {};
 { const ks = Object.keys(MODS).filter((k) => k !== 'analysis' && k !== 'qty'); const keep = ks.map((k) => [k, MODS[k]]); ks.forEach((k) => delete MODS[k]); const an = MODS.analysis, qt = MODS.qty; delete MODS.analysis; delete MODS.qty;
   MODS.analysis = an; keep.forEach(([k, v]) => { MODS[k] = v; }); MODS_HIDDEN.qty = qt; }
 
-function qtyK() { const T = D.trips || []; const p = period; const rs = p ? T.filter((r) => r.d.startsWith(p)) : T; const m = (T.map((r) => r.d).sort().pop() || '').slice(0, 7);
+function qtyK() { const T = D.trips || []; const p = period; const rs = p ? T.filter((r) => pIn(r.d)) : T; const m = (T.map((r) => r.d).sort().pop() || '').slice(0, 7);
   return el('button', {class: 'kpi', on: () => go('analysis')}, el('span', {class: 'lbl'}, L('إجمالي الكميات (كمية المحطة)', 'Total quantity (station qty)') + (p ? ' — ' + ML(p) : '')), el('span', {class: 'val'}, withUel(F(sum(rs, (r) => r.q)), 'q')), el('span', {class: 'sub2'}, L('كمية التوريد: ', 'Supplied: ') + withU(F(sum(rs, (r) => r.oq != null ? r.oq : r.q)), 'q') + ' · ' + L('الشهر الحالي: ', 'This month: ') + withU(F(sum(T.filter((r) => r.d.startsWith(m)), (r) => r.q)), 'q'))); }
 function home() {
   crumb.textContent = L('الرئيسية', 'Home');
@@ -1896,7 +1912,7 @@ function sinkCharts(box) {
 function list(id) {
   const m = MODS[id]; crumb.textContent = L('الرئيسية', 'Home') + (LANG === 'ar' ? ' › ' : ' › ') + L(...m.t);
   const box = el('div'); const extra = [];
-  const draw = () => { box.replaceChildren(); if (id === 'profit' && period) { withP(() => m.detail(period, box)); } else withP(() => m.list(box)); sinkCharts(box); relabel(box); };
+  const draw = () => { box.replaceChildren(); if (id === 'profit' && period && !period.includes(',')) { withP(() => m.detail(period, box)); } else withP(() => m.list(box)); sinkCharts(box); relabel(box); };
   if (!NOPER.includes(id)) extra.push(periodSel(draw));
   main.append(bar(L(...m.t), '', ...extra), box); draw();
 }
@@ -1972,7 +1988,7 @@ function loansSection() {
   return el('div', {}, el('h3', {}, L('السلف', 'Loans') + ` — ${L('لسه علينا', 'outstanding')} ${Fm(sum(pend, (l) => l.a))}`), table([{h: L('التاريخ', 'Date'), k: 'dd', t: 1}, {h: L('من', 'From'), k: 'cr', t: 1}, {h: L('المبلغ', 'Amount'), k: 'a'}, {h: L('الحالة', 'Status'), k: 'state', t: 1}, {h: L('ملاحظة', 'Note'), k: 'note', t: 1}], rows, {dd: L('لسه علينا', 'Outstanding'), a: sum(pend, (l) => l.a)}));
 }
 // cash drill: types -> who (party) -> each movement
-const txP = (x) => !period || (x.d || '').slice(0, 7) === period;
+const txP = (x) => pIn((x.d || '').slice(0, 7));
 function cashDrill(ac, sign, title, month) {
   const T = (D.cash_tx || []).filter((x) => (!ac || x.ac === ac) && (month ? (x.d || '').slice(0, 7) === month : txP(x)) && x.ty !== 'تحويلات بين الحسابات' && (!sign || Math.sign(x.a) === sign));
   const types = uniq(T.map((x) => x.ty)).map((t) => { const y = T.filter((x) => x.ty === t); return {name: t, val: Math.abs(sum(y, (x) => x.a)), sub: `${y.length} ${L('حركة', 'movements')}`, keep: true, onClick: () => cashParties(y, TR(t) + (ac ? ' — ' + TR(ac) : '') + (month ? ' — ' + ML(month) : ''))}; }).sort((a, b) => b.val - a.val);
@@ -1983,7 +1999,7 @@ function cashParties(y, title) {
   drill(title, ps, {note: L('دوس على الاسم تشوف كل حركة بتاريخها', 'Tap a name to see each movement')});
 }
 // trips of the selected period
-const tripsP = () => (D.trips || []).filter((t) => !period || (t.d || '').slice(0, 7) === period);
+const tripsP = () => (D.trips || []).filter((t) => pIn((t.d || '').slice(0, 7)));
 const isActual = (t) => t.tt === 'Full' || (t.tt === 'Carrier' && t.ka != null);
 // party drill: transporters / crushers -> their stations
 function partyDrill(f, title) {
