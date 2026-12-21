@@ -287,17 +287,17 @@ html.dark .mchip.a.on{background:var(--c0)!important;color:#fff!important}
 #grpdlg{position:fixed;inset:0;z-index:999;background:radial-gradient(1200px 600px at 50% -10%,#22507d 0%,#16324f 55%,#0b1d30 100%);display:flex;align-items:center;justify-content:center;padding:18px}
 #grpdlg[hidden]{display:none!important}
 .gbox{width:100%;max-width:440px;text-align:center;color:#fff}
-.glogo svg{width:150px;height:auto;margin:0 auto 6px;display:block}
+.glogo svg{width:170px;height:auto;margin:0 auto 10px;display:block;filter:brightness(0) invert(1)}
 .gttl{font-size:24px;font-weight:800;letter-spacing:.3px}
 .gsub{font-size:14px;opacity:.8;margin:4px 0 20px}
 .gcards{display:grid;gap:12px}
-.gcard{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:16px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .15s;font-family:inherit}
+.gcard{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:18px 18px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .15s;font-family:inherit}
 .gcard:hover,.gcard:active{transform:translateY(-2px);background:rgba(255,255,255,.16)}
 .gic{font-size:26px;width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none}
 .gsen .gic{background:linear-gradient(135deg,#2fa596,#1b6f66)}.gcem .gic{background:linear-gradient(135deg,#e8a33d,#b46c12)}.gall .gic{background:linear-gradient(135deg,#4f8fd6,#22507d)}
 .gtx{display:flex;flex-direction:column;gap:3px;flex:1}.gtx b{font-size:18px}.gtx small{font-size:12.5px;opacity:.75}
 .gnum{font-size:12px;opacity:.85;text-align:end;line-height:1.5;direction:rtl}
-.gall{border-style:dashed}
+.gall{border-style:dashed}.gcard::after{content:"←";font-size:20px;opacity:.6;margin-inline-start:auto}
 .cos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
 @media(max-width:700px){.cos{grid-template-columns:1fr}}
 .co{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;border-top:5px solid var(--c0)}
@@ -328,9 +328,9 @@ html.dark .co .cgo{color:#0e1621}
     <div class="gttl" id="grpq">مجموعة بايونير</div>
     <div class="gsub" id="grph">اختار الشركة اللي عاوز تشوفها</div>
     <div class="gcards">
-      <button type="button" data-g="sen" class="gcard gsen"><span class="gic">⛰️</span><span class="gtx"><b data-n="sen">بايونير سن</b><small data-s="sen">السن — بالمتر المكعب</small></span><span class="gnum" data-v="sen"></span></button>
-      <button type="button" data-g="cem" class="gcard gcem"><span class="gic">🏭</span><span class="gtx"><b data-n="cem">بايونير أسمنت</b><small data-s="cem">الأسمنت — بالطن</small></span><span class="gnum" data-v="cem"></span></button>
-      <button type="button" data-g="all" class="gcard gall"><span class="gic">🏢</span><span class="gtx"><b data-n="all">مجموعة بايونير</b><small data-s="all">الشركتين مع بعض</small></span><span class="gnum" data-v="all"></span></button>
+      <button type="button" data-g="sen" class="gcard gsen"><span class="gic">⛰️</span><span class="gtx"><b data-n="sen">بايونير سن</b><small data-s="sen">السن — بالمتر المكعب</small></span></button>
+      <button type="button" data-g="cem" class="gcard gcem"><span class="gic">🏭</span><span class="gtx"><b data-n="cem">بايونير أسمنت</b><small data-s="cem">الأسمنت — بالطن</small></span></button>
+      <button type="button" data-g="all" class="gcard gall"><span class="gic">🏢</span><span class="gtx"><b data-n="all">مجموعة بايونير</b><small data-s="all">الشركتين مع بعض</small></span></button>
     </div>
   </div>
 </div>
@@ -443,8 +443,8 @@ function start(D) {
   if (g && GRP_N[g]) return go2(g);
   { const lg = document.querySelector('.loginlogo svg'); const gl = document.getElementById('glogo'); if (lg && gl && !gl.firstChild) gl.append(lg.cloneNode(true));
     const fm = (v) => Math.round(v || 0).toLocaleString('en-US'); const en = ((LS && LS.getItem('pz_lang')) || 'ar') !== 'ar';
-    if (en) { document.getElementById('grpq').textContent = 'Pioneer Group'; document.getElementById('grph').textContent = 'Choose a company'; ['sen', 'cem', 'all'].forEach((k) => { document.querySelector(`[data-n=${k}]`).textContent = GRP_N[k][1].slice(3); }); document.querySelector('[data-s=sen]').textContent = 'Stone — per m³'; document.querySelector('[data-s=cem]').textContent = 'Cement — per ton'; document.querySelector('[data-s=all]').textContent = 'Both companies together'; }
-    if (COS) { const tot = {rec: COS[0].rec + COS[1].rec}; COS.forEach((c) => { const v = document.querySelector(`[data-v=${c.g}]`); if (v) v.innerHTML = (en ? 'Receivables' : 'لينا عند العملاء') + '<br><b>' + fm(c.rec) + '</b>'; }); const va = document.querySelector('[data-v=all]'); if (va) va.innerHTML = (en ? 'Receivables' : 'لينا عند العملاء') + '<br><b>' + fm(tot.rec) + '</b>'; } }
+    if (en) { document.getElementById('grpq').textContent = 'Pioneer Group'; document.getElementById('grph').textContent = 'Choose a company'; ['sen', 'cem', 'all'].forEach((k) => { document.querySelector(`[data-n=${k}]`).textContent = GRP_N[k][1].slice(3); }); document.querySelector('[data-s=sen]').textContent = 'Stone — per m³'; document.querySelector('[data-s=cem]').textContent = 'Cement — per ton'; document.querySelector('[data-s=all]').textContent = 'Both companies together'; } }
+
   const dlg = document.getElementById('grpdlg'); dlg.hidden = false; dlg.style.display = 'flex';
   dlg.querySelectorAll('button[data-g]').forEach((b) => b.onclick = () => { dlg.style.display = 'none'; go2(b.dataset.g); });
 }
