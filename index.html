@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261225083855">
+<meta name="dv" content="20261225090623">
 <meta name="theme-color" content="#13427e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1429,7 +1429,7 @@ MODS.operations = {icon: '🏗️', t: ['التشغيل والكميات', 'Oper
 const PRK = [
   {id: 'sale', t: ['أسعار البيع للعملاء', 'Sale prices'], key: (r) => [r.a, r.b, r.m], name: (k) => k[1] + (k[2] && k[2] !== 'سن' && !k[1].includes(k[2]) ? ' — ' + k[2] : ''), map: (r) => ({cu: r.a, st: r.b})},
   {id: 'car', t: ['أسعار النقل', 'Transport prices'], key: (r) => [r.a, r.b], name: (k) => k[0] + ' — ' + k[1], map: (r) => ({su: r.a, st: r.b, cu: r.cu})},
-  {id: 'full', t: ['أسعار التوريد الكامل (نقل + حجر / أسمنت)', 'Full-supply prices'], key: (r) => [r.a, r.b, r.m || ''], name: (k) => k[0] + ' — ' + k[1] + (k[2] ? ' — ' + k[2] : ''), map: (r) => ({su: r.a, st: r.b, cu: r.cu})},
+  {id: 'full', t: ['أسعار التوريد الكامل', 'Full-supply prices'], key: (r) => [r.a, r.b, r.m || ''], name: (k) => k[0] + ' — ' + k[1] + (k[2] ? ' — ' + k[2] : ''), map: (r) => ({su: r.a, st: r.b, cu: r.cu})},
   {id: 'kas', t: ['أسعار الكسارات', 'Crusher prices'], key: (r) => [r.a, r.b], name: (k) => k[0] + ' — ' + (k[1] || ''), map: (r) => ({kz: r.a})}];
 let PRH = null;
 // cement prices are kept before VAT; on the prices page they are shown including 14% VAT so sale and purchase can be compared.
@@ -1664,6 +1664,7 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
     const fSt = opts('st', L('كل المحطات', 'All stations')), fCu = opts('cu', L('كل العملاء', 'All customers')), fSu = opts('su', L('كل الناقلين', 'All transporters')), fKz = opts('kz', L('كل الكسارات', 'All crushers'));
     const typeSel = el('select', {'aria-label': L('النوع', 'Type')}); typeSel.append(new Option(L('كل الأسعار', 'All prices'), ''), new Option(L('ورقة أسعار الشراء (نقل وكسارات)', 'Purchase price sheet'), 'sheet')); PRK.forEach((k) => typeSel.append(new Option(L(...k.t), k.id))); typeSel.addEventListener('change', () => { st.type = typeSel.value; draw(); });
     const mSel = el('select', {'aria-label': L('الشهر', 'Month'), hidden: true});
+    const cmpBtn = el('button', {type: 'button', class: 'btn', hidden: true, style: 'width:100%;padding:11px;font-size:15px;font-weight:700;margin:0 0 8px'});
     const cf = {co: '', st: '', su: '', fac: '', kz: ''}; const cfBox = el('div', {class: 'bar', style: 'flex-wrap:wrap;gap:8px;align-items:center', hidden: true});
     const cfSel = (k, lbl, opts) => { const x = el('select', {'aria-label': lbl}, el('option', {value: ''}, lbl), ...opts.map((o) => el('option', {value: o.v}, o.t))); x.addEventListener('change', () => { cf[k] = x.value; draw(); }); return x; };
     const cfS = {}; const refillCf = () => { if (!window.__cem && D.group !== 'sen') return; const NM0 = cemNames(); const spec = {co: [L('كل الشركات', 'All companies'), NM0.cos.map((v) => ({v, t: v}))], st: [L('كل المحطات', 'All stations'), NM0.stations.map((x) => ({v: x.st, t: x.lbl}))], su: [window.__cem ? L('كل الموردين', 'All suppliers') : L('كل الناقلين والموردين', 'All transporters'), NM0.sups.map((v) => ({v, t: v}))], fac: [window.__cem ? L('كل المصانع', 'All factories') : L('كل أنواع السن', 'All stone types'), NM0.facs.map((v) => ({v, t: v}))]};
@@ -1674,18 +1675,22 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
       typeSel.insertBefore(new Option(L('📜 الأسعار القديمة', '📜 Old prices'), 'hist'), typeSel.options[0]);
       typeSel.insertBefore(new Option(L('🛒 الأسعار الشغالة دلوقتي (اطلب من مين)', '🛒 Prices now (who to order from)'), 'now'), typeSel.options[0]); qtInit();
       // stone and cement keep opening on the usual sheet (company → station → each supplier's price); the new views are extra choices at the end of the list
-      ['now', 'hist', 'histall', 'cmp'].forEach((v) => { const o = [...typeSel.options].find((x) => x.value === v); if (o) typeSel.append(o); }); typeSel.value = ''; st.type = '';
+      ['now', 'hist', 'histall', 'cmp'].forEach((v) => { const o = [...typeSel.options].find((x) => x.value === v); if (o) o.remove(); }); typeSel.value = ''; st.type = '';
+      if (window.__cem) { const so = [...typeSel.options].find((x) => x.value === 'sheet'); if (so) so.text = L('ورقة أسعار الشراء', 'Purchase price sheet'); const ko = [...typeSel.options].find((x) => x.value === 'kas'); if (ko) ko.remove(); fSu.options[0].text = L('كل الموردين', 'All suppliers'); }
+      cmpBtn.hidden = false; cmpBtn.addEventListener('click', () => { if (['now', 'hist', 'histall', 'cmp'].includes(st.type)) { st.type = ''; typeSel.value = ''; } else st.type = 'now'; draw(); });
       const ms = uniq((D.trips || []).filter((r) => r.q > 0 && r.p > 0).map((r) => String(r.d).slice(0, 7))).sort().reverse(); ms.forEach((m) => mSel.append(new Option(ML(m), m))); mSel.append(new Option(L('كل الشهور', 'All months'), ''));
       st.m = ms[0] || ''; mSel.value = st.m; mSel.addEventListener('change', () => { st.m = mSel.value; draw(); }); }
     modeSel.addEventListener('change', () => { st.mode = modeSel.value; dIn.hidden = !st.mode; if (st.mode && !dIn.value) dIn.value = new Date().toISOString().slice(0, 10); st.d = st.mode ? dIn.value : ''; draw(); });
     dIn.addEventListener('change', () => { st.d = dIn.value; draw(); }); cIn.addEventListener('change', () => { st.c = cIn.value; draw(); });
     const out = el('div');
     const draw = () => { out.replaceChildren(); const pass = (h) => Object.entries(st.f).every(([k, v]) => !v || h[k] === v);
-      const isCmp = st.type === 'cmp', isNow = st.type === 'now', isHist = st.type === 'hist' || st.type === 'histall', isCv = isNow || isHist; if (isCv) refillCf(); mSel.hidden = !isCmp; modeSel.hidden = isCmp || isCv; dIn.hidden = isCmp || isCv || !st.mode; [fSt, fCu, fSu, fKz].forEach((x) => x.hidden = isCmp || isCv); cfBox.hidden = !isCv;
+      const isCmp = st.type === 'cmp', isNow = st.type === 'now', isHist = st.type === 'hist' || st.type === 'histall', isCv = isNow || isHist; if (isCv) refillCf(); mSel.hidden = !isCmp; modeSel.hidden = isCmp || isCv; dIn.hidden = isCmp || isCv || !st.mode; [fSt, fCu, fSu, fKz].forEach((x) => x.hidden = isCmp || isCv); cfBox.hidden = !isCv; Object.entries(cfS).forEach(([k, x]) => { x.hidden = k !== 'st'; if (k !== 'st' && cf[k]) { cf[k] = ''; x.value = ''; } });
+      const inCmp = isCmp || isCv; typeSel.hidden = inCmp; cmpBtn.textContent = inCmp ? L('↩️ رجوع', '↩️ Back') : L('⚖️ قارن البيع بالشراء (مكسبي كام)', '⚖️ Compare sale and purchase (my profit)'); cmpBtn.style.background = inCmp ? '' : 'var(--brand2,#1f5fa8)'; cmpBtn.style.color = inCmp ? '' : '#fff';
+      const seg4 = () => { const sg4 = el('div', {style: 'display:flex;gap:6px;margin:2px 0 10px;flex-wrap:wrap'}); [['now', L('الأسعار دلوقتي', 'Prices now')], ['hist', L('الأسعار القديمة', 'Old prices')]].forEach(([k, t]) => { const on = st.type === k; const b = el('button', {type: 'button', class: 'btn', 'aria-pressed': String(on), style: 'flex:1;min-width:70px;padding:10px 4px;font-size:14px;font-weight:700;' + (on ? 'background:var(--brand2,#1f5fa8);color:#fff;border-color:transparent' : '')}, t); b.addEventListener('click', () => { st.type = k; draw(); }); sg4.append(b); }); return sg4; };
       if (isNow || isHist) { QT.redraw = () => { if (document.body.contains(out) && ['now', 'hist', 'histall'].includes(st.type)) draw(); };
         const isC = !!window.__cem; const FI = isC ? '🏭 ' : '🪨 ';
         const seg = el('div', {style: 'display:flex;gap:8px;margin:2px 0 10px'}); const segB = (k, t) => { const b = el('button', {type: 'button', class: 'btn', 'aria-pressed': String(st.type === k), style: 'flex:1;padding:10px;font-size:14.5px;font-weight:700;' + (st.type === k ? 'background:var(--brand2,#1f5fa8);color:#fff;border-color:transparent' : '')}, t); b.addEventListener('click', () => { st.type = k; typeSel.value = k; draw(); }); return b; };
-        seg.append(segB('now', L('🛒 الشغال دلوقتي', '🛒 Now')), segB('hist', L('📜 القديم', '📜 Old')), segB('histall', L('🗂️ الكل', '🗂️ All'))); out.append(seg);
+        out.append(seg4());
         const sg = (v) => { const a = Math.round(Math.abs(v) * 100) / 100; return '\u2066' + (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + (Number.isInteger(a) ? F(a) : F2(a)).replace(/[\u2066-\u2069]/g, '') + '\u2069'; };
         const hid = (t) => el('span', {style: 'display:none'}, t), sm = (t, x) => el('small', {class: 'muted', style: 'display:block;font-size:11.5px' + (x || '')}, t);
         const pill = (t, bg, fg) => el('span', {style: `display:inline-block;margin-top:3px;margin-inline-end:4px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700;color:${fg};background:${bg}`}, t);
@@ -1701,7 +1706,7 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
           go.addEventListener('click', async () => { if (!u.value.trim() || !p.value) { e2.textContent = L('اكتب اسم الدخول والباسورد', 'Enter username and password'); return; } go.disabled = true; try { await qtLogin(u.value, p.value); } catch (e) { go.disabled = false; e2.textContent = L('اسم الدخول أو الباسورد غلط', 'Wrong username or password'); } });
           qb.append(el('div', {class: 'panel', style: 'padding:10px 12px'}, el('div', {style: 'font-weight:700;margin-bottom:4px'}, L('➕ علشان تضيف أسعار الموردين وتشوفها', '➕ To add and see supplier offers')), el('div', {class: 'muted', style: 'font-size:12.5px;margin-bottom:8px'}, L('ادخل مرة واحدة بحساب «تشغيل بيونير» (حساب المدير)، والموبايل هيفتكره.', 'Sign in once with your operations dashboard admin account.')), el('div', {style: 'display:flex;gap:6px;flex-wrap:wrap'}, u, p, go), e2)); }
         else if (QT.err === 'denied') qb.append(note(L('الحساب اللي داخل بيه في «تشغيل بيونير» مش حساب مدير، فمش هيقدر يشوف أو يضيف أسعار الموردين.', 'The operations account in use is not an admin.')));
-        else if (QT.state === 'fail' || QT.err) qb.append(note(L('مش قادر أوصل لأسعار الموردين دلوقتي (اتأكد من النت). الأسعار الفعلية ظاهرة عادي.', 'Cannot reach supplier offers right now.')));
+        else if (QT.state === 'fail' || QT.err) qb.append(note(L('عروض أسعار الموردين مش ظاهرة دلوقتي — اتأكد من النت.', 'Cannot reach supplier offers right now.')));
         else qb.append(el('div', {class: 'muted', style: 'font-size:12.5px'}, L('بيحمّل أسعار الموردين…', 'Loading supplier offers…')));
         out.append(qb);
         const unitT = isC ? L('الأسعار بالجنيه للطن وشاملة الضريبة 14%', 'EGP per ton incl. 14% VAT') : L('الأسعار بالجنيه للمتر (أو للطن لو الشغل بالطن) ومن غير الضريبة. سعر الشراء = النقل + الكسارة، أو التوريد الكامل', 'EGP per m³ (or ton), before VAT. Purchase = transport + crusher, or full supply');
@@ -1715,14 +1720,13 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
             r.items.forEach((it, i) => { const isQ = it.kind === 'quote';
               const parts = [facB(r.fac), hid(' | '), el('span', {style: 'display:block;font-weight:600'}, (i + 1) + '. ' + it.su), hid(' | ')];
               if (!isC && it.brk) parts.push(sm(it.brk), hid(' | '));
-              parts.push(sm(isQ ? L('عرض سعر من ', 'Offer since ') + FD(it.d) + (it.q.note ? ' · ' + it.q.note : '') : L('آخر نقلة ', 'Last trip ') + FD(it.d) + ' · ' + it.list.length + L(' نقلة', ' trips')), hid(' | '));
-              parts.push(isQ ? pill(L('🟡 عرض — لسه ماشتغلتش بيه', '🟡 Offer — not used yet'), '#fff3cd', '#7a5a00') : pill(L('🟢 شغال بيه', '🟢 Working'), '#16803c', '#fff'));
+              if (isQ) parts.push(sm(L('عرض سعر من ', 'Offer since ') + FD(it.d) + (it.q.note ? ' · ' + it.q.note : '')), hid(' | '), pill(L('🟡 عرض — لسه ماشتغلتش بيه', '🟡 Offer — not used yet'), '#fff3cd', '#7a5a00'));
               if (it === cheapest && r.items.filter((x) => x.p != null).length > 1) parts.push(hid(' | '), pill(L('⭐ الأرخص', '⭐ Cheapest'), 'var(--brand2,#1f5fa8)', '#fff'));
               if (isQ) parts.push(hid(' | '), sm(L('دوس للتعديل أو المسح', 'Tap to edit or delete')));
               rows.push({cell: cellW(...parts), b: it.p, s: r.sale, ppt: r.sale == null || it.p == null ? null : Math.round((r.sale - it.p) * 100) / 100, it, r}); }); });
           out.append(table(colsV(L('المصنع والمورد', 'Factory & supplier').replace('المصنع', isC ? 'المصنع' : 'نوع السن')), rows, null,
             (x) => { if (!x.it) return; if (x.it.kind === 'quote') { if (QT.state === 'ready') qtForm(x.it.q, NM); return; } trips(x.r.co + ' — ' + x.r.stn + ' — ' + x.r.fac + ' — ' + x.it.su, x.it.list); }));
-          out.append(note(unitT + L('. كل محطة في حتة واحدة، وجوّاها كل ' + (isC ? 'مصنع' : 'نوع سن') + ' والموردين بتوعه من الأرخص للأغلى. «شغال بيه» يعني آخر سعر اشتغلت بيه فعلاً ' + (isC ? 'في نقلات بعد 14/12' : 'في آخر 45 يوم') + '، و«عرض» يعني سعر إنت كاتبه ولسه مفيش نقلة بيه. المكسب = سعر البيع − سعر الشراء. دوس على مورد شغال بيه تشوف نقلاته.', '. One block per station; suppliers cheapest first. Profit = sale − purchase.')));
+          out.append(note(L('المكسب = البيع − الشراء. الأرخص فوق. دوس على أي سطر تشوف نقلاته. ', 'Profit = sale − purchase. Cheapest first. Tap a row for its trips. ') + unitT + '.'));
           trNode(out); return; }
         // old / all: station history, every station in one block
         const H = cemHist(cf, st.type === 'histall' ? 'all' : 'old');
@@ -1740,9 +1744,9 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
             if (r.extra.length) { rows.push({cell: cellW(facB(r.fac), el('span', {style: 'display:block;font-weight:600'}, L('عروض أسعار الموردين', 'Supplier offers'))), _cls: 'sub'}); r.extra.forEach((q) => rows.push(qRow(q, null))); } }); });
         out.append(table(colsV(L('الفترة والمورد', 'Period & supplier')), rows, null,
           (x) => { if (x.g) trips(x.r.co + ' — ' + x.r.stn + ' — ' + x.r.fac + ' — ' + x.g.su, x.g.list); else if (x.q && QT.state === 'ready') qtForm(x.q, NM); }));
-        out.append(note((st.type === 'histall' ? L('كل الأسعار، الجديد والقديم. ', 'All prices, new and old. ') : L('الأسعار القديمة بس (اللي اتقفلت، والعروض اللي اتغيّرت). الشغال دلوقتي في «🛒 الشغال دلوقتي»، والاتنين مع بعض في «🗂️ الكل». ', 'Old prices only. ')) + unitT + L('. كل محطة في حتة واحدة، وجوّاها كل ' + (isC ? 'مصنع' : 'نوع سن') + ' فترة فترة، الأحدث فوق. كل ما سعر البيع يتغيّر بتبدأ فترة جديدة، وجواها كل مورد اشتريت منه وبكام.' + (isC ? ' أسعار الأسمنت القديمة كلها اتقفلت يوم 13/12/2026.' : '') + ' دوس على أي سطر تشوف نقلاته.', '. One block per station, newest first.')));
+        out.append(note(L('دي الأسعار القديمة اللي اتقفلت، الأحدث فوق. دوس على أي سطر تشوف نقلاته. ', 'Old prices that were closed, newest first. Tap a row for its trips. ') + unitT + '.' + (isC ? L(' أسعار الأسمنت القديمة كلها اتقفلت يوم 13/12/2026.', ' Old cement prices all closed on 13/12/2026.') : '')));
         trNode(out); return; }
-      if (isCmp) { const {rows, one} = cemCompare(st.m);
+      if (isCmp) { out.append(seg4()); const {rows, one} = cemCompare(st.m);
         if (!rows.length) { out.append(el('div', {class: 'empty'}, L('مفيش نقلات في الشهر ده', 'No trips this month'))); trNode(out); return; }
         const ok = rows.filter((r) => r.bIn != null), q = sum(rows, (r) => r.q), qk = sum(ok, (r) => r.q), pr = sum(ok, (r) => r.pr);
         const sEx = sum(ok, (r) => r.sa), tot = {st: L('الإجمالي', 'Total'), n: sum(rows, (r) => r.n), q, sIn: q ? sum(rows, (r) => r.sa) / q : null, bIn: qk ? sum(ok, (r) => r.ba) / sum(ok, (r) => r.bq) : null, ppt: qk ? pr / qk : null, pr, mg: sEx ? pr / sEx : null};
@@ -1772,7 +1776,7 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
             const fh = fullH.filter((h) => h.st === stn).map((h) => [h, at(h)]).filter((x) => x[1]).sort((a, b) => a[1].p - b[1].p);
             if (!ch.length && !fh.length) return; // purchase sheet: transport per station (no sale prices)
             const st0 = rs.length, cemC = D.groups && (D.groups.cust || []).includes(cu);
-            if (cemC) sh.sort((a, b) => String(a[0].k[2]).localeCompare(String(b[0].k[2]), 'ar')).forEach(([h, p0]) => rs.push({name: stn, item: L('سعر البيع — ', 'Sale — ') + (h.k[2] || ''), p: p0.p, unit: un(h), from: FD(p0.from)}));
+            // cement purchase sheet now shows purchase only, like stone; sale prices have their own list, and sale vs purchase is under the «مقارنة الأسعار» button
             ch.forEach(([h, p0], i) => rs.push({name: stn, item: h.su, p: p0.p, unit: un(h), from: FD(p0.from), _cls: i ? '' : 'stn'}));
             fh.forEach(([h, p0], i) => rs.push({name: stn, item: L('توريد كامل — ', 'Full supply — ') + h.su + (h.k[2] ? ' (' + h.k[2] + ')' : ''), p: p0.p, unit: un(h), from: FD(p0.from), _cls: !ch.length && !i ? 'stn' : ''})); rs.slice(st0).forEach((r, i) => r._cls = i ? '' : 'stn'); });
           if (rs.length) rows.push(...rs.map((r) => ({...r, cu}))); });
@@ -1781,9 +1785,8 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
           const g = {}; kz.forEach(([h, p0]) => { const m = (h.k[1] || 'سن').replace(/\s/g, ''); const fam = ['سن', 'سن1', 'سن2'].includes(m) ? 'سن' : (h.k[1] || '').replace('عدسه', 'عدسة'); (g[h.k[0] + '\u0001' + fam] = g[h.k[0] + '\u0001' + fam] || []).push([h, p0]); });
           Object.entries(g).sort((a, b) => a[0].localeCompare(b[0], 'ar')).forEach(([key, lst]) => { const [k0, fam] = key.split('\u0001'); const same = uniq(lst.map((x) => x[1].p)).length === 1;
             (same ? [[fam === 'سن' ? L('سن (1 و 2)', 'Stone 1 & 2') : fam, lst.reduce((a, x) => x[1].from > a.from ? x[1] : a, lst[0][1])]] : lst.map(([h, p0]) => [h.k[1], p0])).forEach(([m, p0]) => rows.push({cu: L('كسارة', 'Crusher'), name: k0, item: m, p: p0.p, unit: L('متر', 'm³'), from: FD(p0.from)})); }); }
-        if (rows.length) out.append(el('h3', {}, L('ورقة أسعار الشراء (نقل وكسارات)', 'Purchase price sheet') + (st.d ? ' — ' + FD(st.d) : ' — ' + L('الجارية', 'current'))), table([{h: L('الشركة', 'Company'), k: 'cu', t: 1}, {h: L('المحطة / الكسارة', 'Station / crusher'), k: 'name', t: 1}, {h: L('الناقل / الصنف', 'Transporter / type'), k: 'item', t: 1}, {h: L('السعر', 'Price'), k: 'p', d: 1, u: 'm'}, {h: L('الوحدة', 'Unit'), k: 'unit', t: 1}, {h: L('من تاريخ', 'Since'), k: 'from', t: 1}], rows));
-        if (rows.some((r) => /أسمنت/.test(r.cu || ''))) out.append(note(L('أسعار الأسمنت هنا بالطن وشاملة الضريبة 14% علشان تقارن البيع بالشراء. البيع حسب المصنع والمحطة، والشراء لكل مورد بالمصنع بتاعه، ونقل سيناء لوحده (من غير ضريبة).', 'Cement prices here are per ton including 14% VAT.')));
-        if (st.type === 'sheet') { out.append(note(L('ورقة واحدة فيها كل شركة ومحطاتها وسعر البيع وكل ناقل بسعره، وفي الآخر أسعار الكسارات. نزّلها من زرار «⬇️ تنزيل» فوق الجدول.', 'One sheet per company/station with sale and transport prices, crushers at the end.'))); trNode(out); return; } }
+        if (rows.length) out.append(el('h3', {}, (window.__cem ? L('ورقة أسعار الشراء', 'Purchase price sheet') : L('ورقة أسعار الشراء (نقل وكسارات)', 'Purchase price sheet')) + (st.d ? ' — ' + FD(st.d) : ' — ' + L('الجارية', 'current'))), table([{h: L('الشركة', 'Company'), k: 'cu', t: 1}, {h: window.__cem ? L('المحطة', 'Station') : L('المحطة / الكسارة', 'Station / crusher'), k: 'name', t: 1}, {h: window.__cem ? L('المورد', 'Supplier') : L('الناقل / الصنف', 'Transporter / type'), k: 'item', t: 1}, {h: L('السعر', 'Price'), k: 'p', d: 1, u: 'm'}, {h: L('الوحدة', 'Unit'), k: 'unit', t: 1}, {h: L('من تاريخ', 'Since'), k: 'from', t: 1}], rows));
+        if (st.type === 'sheet') { out.append(note(window.__cem ? L('ورقة واحدة فيها كل محطة وكل مورد بسعره. تقدر تنزّلها من زرار «⬇️ تنزيل».', 'One sheet: each station and each supplier with his price.') : L('ورقة واحدة فيها كل محطة وكل ناقل بسعره، وفي الآخر أسعار الكسارات. تقدر تنزّلها من زرار «⬇️ تنزيل».', 'One sheet per company/station with sale and transport prices, crushers at the end.'))); trNode(out); return; } }
       PRK.forEach((k) => { if (st.type && st.type !== k.id) return; const rows = H[k.id].filter(pass).map((h) => { const p = priceAt(h, st.d); if (!p) return null; const o = st.c ? priceAt(h, st.c) : null;
           return {h, name: k.name(h.k), p: p.p, from: FD(p.from), last: p.to ? FD(p.to) : L('لحد دلوقتي', 'now'), unit: h.u === 'Ton' ? L('طن', 'ton') : L('متر', 'm³'), old: o ? o.p : null, ch: o ? p.p - o.p : null, chp: o && o.p ? (p.p - o.p) / o.p : null}; }).filter(Boolean)
           .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
@@ -1793,11 +1796,11 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
         out.append(el('h3', {}, L(...k.t) + ` (${rows.length})`), table(cols, rows, null, (r) => priceDrill(L(...k.t) + ' — ' + r.name, r.h)));
       });
       if (!out.childNodes.length) out.append(el('div', {class: 'empty'}, L('مفيش أسعار للاختيار ده', 'No prices for this selection')));
-      out.append(note(L('أسعار النقل والتوريد الكامل متاخدة من كشوف الموردين بتاعتك (آخر سعر اتحاسب بيه)، وأسعار البيع والكسارات من التسعيرة اللي في السستم. دوس على أي سطر تشوف تاريخ السعر كله: كان كام ومن إمتى لإمتى. «الجارية» = السعر الشغال دلوقتي، و«بتاريخ معين» = السعر اللي كان شغال يومها.', 'Prices come from actual trips. Tap a row for its full history. Current = last price used; On a date = the price in effect that day. Compare adds the price on another date and the change.')));
-      if (D.groups && D.group !== 'sen') out.append(note(L('أسعار الأسمنت هنا شاملة الضريبة 14% علشان تقارن البيع بالشراء (أسعار أ علي الواحة أصلاً شاملة، ونقل سيناء من غير ضريبة).', 'Cement prices here include 14% VAT.')));
+      out.append(note(L('دوس على أي سطر تشوف السعر ده كان كام ومن إمتى لإمتى. «الأسعار الجارية» يعني الشغالة دلوقتي، و«بتاريخ معين» يعني اللي كانت شغالة في اليوم اللي تختاره. أسعار الشراء من كشوف الموردين، وأسعار البيع من السستم.', 'Prices come from actual trips. Tap a row for its full history. Current = last price used; On a date = the price in effect that day. Compare adds the price on another date and the change.')));
+      if (D.groups && D.group !== 'sen') out.append(note(L('أسعار الأسمنت بالجنيه للطن وشاملة الضريبة 14% (أ علي الواحة أسعاره أصلاً شاملة، ونقل سيناء من غير ضريبة).', 'Cement prices here include 14% VAT.')));
       trNode(out); };
-    box.append(el('div', {class: 'bar', style: 'flex-wrap:wrap;gap:8px;align-items:center'}, modeSel, dIn, mSel), cfBox,
-      el('div', {class: 'bar', style: 'flex-wrap:wrap;gap:8px'}, typeSel, fSt, fCu, fSu, fKz), out); draw();
+    box.append(cmpBtn, el('div', {class: 'bar', style: 'flex-wrap:wrap;gap:8px;align-items:center'}, modeSel, dIn, mSel), cfBox,
+      el('div', {class: 'bar', style: 'flex-wrap:wrap;gap:8px'}, typeSel, fSt, fCu, fSu, fKz), out); if (window.__cem && (D.groups || D.group)) fKz.remove(); draw();
   }
 };
 function priceDrill(title, h) {
