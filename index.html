@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261225090623">
+<meta name="dv" content="20261225201644">
 <meta name="theme-color" content="#13427e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1551,8 +1551,10 @@ function cemNow(f) {
     if (x.d >= r.saleD) { r.sale = x.sIn; r.saleD = x.d; r.saleSrc = 'trip'; }
     if (x.bIn != null || !window.__cem) { let s = r.sup.get(x.su); if (!s) r.sup.set(x.su, s = {su: x.su, suRaw: x.suRaw, kz: x.kz, p: null, d: '', brk: '', list: []}); s.list.push(x); if (x.d >= s.d) { s.p = x.bIn; s.d = x.d; s.brk = x.brk; } } });
   qtItems().filter((q) => q.status === 'cur').forEach((q) => { const r = get(q.coS, q.stn, q.facN, q.st, q.co); r.quotes.set(q.suKey, q); });
+  saleOffers().forEach((q) => { get(q.coS, q.stn, q.facN, q.st, q.co).saleQ = q; });
   const isC = !!window.__cem;
   R.forEach((r) => { if (r.sale == null) { const t = ((D.rates && D.rates.sale) || []).filter((x) => !x.t && x.b === r.st && (isC ? facN(x.m) : x.m) === r.fac).pop(); if (t) { r.sale = Math.round(t.p * (isC ? 1.14 : 1) * 100) / 100; r.saleD = t.f; r.saleSrc = 'list'; } }
+    if (r.saleQ && (r.sale == null || r.saleQ.d >= r.saleD)) { r.sale = r.saleQ.p; r.saleD = r.saleQ.d; r.saleSrc = 'offer'; }
     r.items = [...[...r.sup.values()].map((s) => ({kind: 'act', su: s.su, suRaw: s.suRaw, kz: s.kz, p: s.p, d: s.d, brk: s.brk, list: s.list})), ...[...r.quotes.values()].map((q) => ({kind: 'quote', su: q.label, suRaw: q.suRaw, kz: q.kz, p: q.tot, d: q.d, brk: q.brk, q}))]
       .filter((it) => (!f.su || it.suRaw === f.su) && (!f.kz || it.kz === f.kz)).sort((a, b) => (a.p == null) - (b.p == null) || a.p - b.p || (a.kind === 'act' ? -1 : 1)); });
   return [...R.values()].filter((r) => (!f.co || r.co === f.co) && (!f.st || r.st === f.st) && (!f.fac || r.fac === f.fac) && (r.items.length || (!f.su && !f.kz)))
@@ -1654,9 +1656,273 @@ function cemCompare(month) {
   const one = all.filter((x) => !month || x.m === month);
   return {rows, one}; }
 const priceAt = (h, d) => { if (!d) { const cur = h.per.filter((p) => !p.to); return cur.length ? cur[cur.length - 1] : null; } let r = null; for (const p of h.per) { if (p.from <= d && (!p.to || p.to >= d)) r = p; } return r; };
+// ---- prices page (stone and cement): company → station → factory / stone type with the sale price, and under it every supplier with his purchase price and profit ----
+// sale offers (a new sale price entered before any trip at it): kind 'sale', the newest per company / station / factory
+function saleOffers() { const isC = !!window.__cem; const by = {};
+  (QT.list || []).filter((q) => q.kind === 'sale' && q.div === (isC ? 'cem' : 'sen') && q.p > 0 && q.st).forEach((q) => {
+    const o = {...q, coS: cuShort(q.co), stn: stShort(q.st), facN: isC ? (facN(q.fac) || q.fac || '') : (q.mat || L('سن', 'Stone'))}; const k = [o.coS, o.stn, o.facN].join('\u0001');
+    const b = by[k]; if (!b || o.d > b.d || (o.d === b.d && (o.at || 0) > (b.at || 0))) by[k] = o; });
+  return Object.values(by); }
+const pvP = (v) => { if (v == null || isNaN(v)) return '—'; const r = Math.round(v * 100) / 100; return Number.isInteger(r) ? F(r) : F2(r); };
+function pvCss() { if (document.getElementById('pvcss')) return; document.head.append(el('style', {id: 'pvcss'}, `
+.pv-add{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:#16803c;color:#fff;font-size:17px;font-weight:800;margin:0 0 10px;cursor:pointer}
+.pv-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
+.pv-top select{width:100%;min-width:0;padding:11px 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--fg);font-size:15px;font-weight:700}
+.pv-top .pv-w{grid-column:1/-1}
+.pv-unit{font-size:12.5px;color:var(--muted);margin:2px 2px 6px;line-height:1.6}
+.pv-co{background:#13427e;color:#fff;font-size:19px;font-weight:800;padding:10px 14px;border-radius:12px;margin:16px 0 8px}
+.pv-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;margin:0 0 10px}
+.pv-st{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 4px}
+.pv-stn{font-size:17px;font-weight:800;color:var(--brand2)}
+.pv-hb{font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;white-space:nowrap}
+.pv-fac{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0 0}
+.pv-facn{font-size:15px;font-weight:800}
+.pv-sale{font-size:15px;font-weight:800;color:var(--good);white-space:nowrap}
+.pv-g{display:grid;grid-template-columns:minmax(0,1fr) 78px 66px;gap:6px;align-items:center}
+.pv-g.two{grid-template-columns:minmax(0,1fr) 96px}
+.pv-hd{font-size:11.5px;color:var(--muted);font-weight:700;padding:7px 2px 1px}
+.pv-ln{padding:9px 2px;border-top:1px solid var(--line);cursor:pointer}
+.pv-hd + .pv-ln{border-top:0}
+.pv-n{font-size:15px;font-weight:700;line-height:1.35;word-break:break-word}
+.pv-s{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:1px}
+.pv-v{text-align:end;font-size:16px;font-weight:800;white-space:nowrap}
+.pv-hd .pv-v{font-size:11.5px;font-weight:700}
+.pv-pr{color:var(--good)}.pv-ls{color:var(--bad)}
+.pv-b{display:inline-block;font-size:11px;font-weight:800;border-radius:20px;padding:1px 7px;margin-inline-start:5px;vertical-align:middle}
+.pv-new{background:#fff3cd;color:#7a5a00}.pv-best{background:#1f5fa8;color:#fff}
+.pv-was{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.pv-none{font-size:13px;color:var(--muted);padding:8px 2px}
+.pv-empty{padding:28px 10px;text-align:center;color:var(--muted);font-size:15px}
+.pv-dl{display:block;margin:14px auto 4px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:13.5px;font-weight:700;cursor:pointer}
+.pv-tg{display:flex;gap:8px;margin:2px 0 10px}.pv-tg button{flex:1;padding:12px 4px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--fg);font-size:15px;font-weight:800;cursor:pointer}
+.pv-tg button[aria-pressed=true]{border-color:#1f5fa8;background:#1f5fa8;color:#fff}
+`)); }
+function prV2(box) {
+  pvCss(); qtInit();
+  const isC = !!window.__cem; const H = priceHist();
+  const S = window.__pvS && window.__pvS.isC === isC ? window.__pvS : (window.__pvS = {isC, v: 'all', co: '', st: '', su: ''});
+  const unitOf = (h) => (h && h.u === 'Ton' ? L('طن', 'ton') : L('متر', 'm³'));
+  const UN = isC ? L('طن', 'ton') : L('متر', 'm³');
+  const facLbl = (f) => (isC ? '🏭 ' : '🪨 ') + f;
+  // ---- the lists (sale / transport / full supply / crushers): the price running now, plus the new prices entered (newer one wins) ----
+  const listItems = (kind) => { const out = []; const at = {};
+    (H[kind] || []).forEach((h) => { const p = priceAt(h, ''); if (!p) return; let co, stn, nm, key, sub = '';
+      if (kind === 'sale') { co = cuShort(h.cu); stn = stShort(h.st); nm = isC ? (/\d/.test(h.k[2] || '') ? h.k[2] : (facN(h.k[2]) || h.k[2] || L('أسمنت', 'Cement'))) : (h.k[2] || L('سن', 'Stone')); key = nm; }
+      else if (kind === 'car') { co = cuShort(h.cu || ''); stn = stShort(h.st); nm = h.su; key = h.su; }
+      else if (kind === 'full') { co = cuShort(h.cu || ''); stn = stShort(h.st); const f = isC ? (facN(h.k[2]) || h.k[2] || '') : ''; nm = h.su; sub = f ? facLbl(f) : ''; key = h.su + '|' + f; }
+      else { co = L('الكسارات', 'Crushers'); stn = h.kz; nm = h.k[1] || L('سن', 'Stone'); key = nm; }
+      const it = {co, stn, nm, sub, key, p: p.p, d: p.from, u: unitOf(h), h, who: kind === 'kas' ? h.kz : (h.su || '')}; const k = co + '\u0001' + stn + '\u0001' + key;
+      if (!at[k] || it.d > at[k].d) { if (at[k]) out.splice(out.indexOf(at[k]), 1); at[k] = it; out.push(it); } });
+    // sale: the price list is not always updated, so the last actual trip wins when it is newer
+    if (kind === 'sale') { const last = {}; prTrips().forEach((x) => { if (x.sIn == null) return; const k = x.co + '\u0001' + x.stn + '\u0001' + x.fac; if (!last[k] || x.d >= last[k].d) last[k] = x; });
+      Object.entries(last).forEach(([k, x]) => { const it = at[k]; if (it) { if (x.d > it.d && Math.abs(x.sIn - it.p) > 0.005) { it.was = it.p; it.p = x.sIn; it.d = x.d; it.trip = true; } }
+        else if (isC && x.d > prClose()) { const o = {co: x.co, stn: x.stn, nm: x.fac, sub: '', key: x.fac, p: x.sIn, d: x.d, u: UN, trip: true, who: ''}; at[k] = o; out.push(o); } }); }
+    let Q = [];
+    if (kind === 'sale') Q = saleOffers().map((q) => ({q, co: q.coS, stn: q.stn, nm: q.facN, sub: '', key: q.facN, who: ''}));
+    else if (kind === 'car' && !isC) Q = qtItems().filter((q) => q.kind === 'car').map((q) => ({q, co: q.coS, stn: q.stn, nm: q.su, sub: q.kz ? L('الكسارة: ', 'Crusher: ') + q.kz : '', key: q.su, who: q.su}));
+    else if (kind === 'full') Q = qtItems().filter((q) => (isC ? q.kind !== 'car' : q.kind === 'full')).map((q) => ({q, co: q.coS, stn: q.stn, nm: q.su, sub: isC ? facLbl(q.facN) : '', key: q.su + '|' + (isC ? q.facN : ''), who: q.su}));
+    const newest = {}; Q.forEach((o) => { const k = o.co + '\u0001' + o.stn + '\u0001' + o.key; const b = newest[k]; if (!b || o.q.d > b.q.d || (o.q.d === b.q.d && (o.q.at || 0) > (b.q.at || 0))) newest[k] = o; });
+    Object.entries(newest).forEach(([k, o]) => { const it = at[k]; if (it) { if (o.q.d >= it.d) { it.was = it.p; it.p = o.q.p; it.d = o.q.d; it.q = o.q; } }
+      else out.push({...o, p: o.q.p, d: o.q.d, u: UN}); });
+    return out; };
+  // ---- the comparison (all prices): from the trips since prices restarted + new prices, per company / station / factory ----
+  const allRows = () => pvNow();
+  // ---- names for the filters ----
+  const ar = (a, b) => String(a).localeCompare(String(b), 'ar');
+  const VIEWS = [['all', L('📋 كل الأسعار (البيع والشراء والمكسب)', '📋 All prices (sale, purchase, profit)')], ['sale', L('💰 أسعار البيع بس', '💰 Sale prices only')]];
+  if (isC) { VIEWS.push(['full', L('🔵 أسعار الشراء بس', '🔵 Purchase prices only')]); if (listItems('car').length) VIEWS.push(['car', L('🚚 أسعار النقل بس', '🚚 Transport only')]); }
+  else VIEWS.push(['car', L('🚚 أسعار النقل بس', '🚚 Transport only')], ['full', L('📦 أسعار التوريد الكامل بس', '📦 Full supply only')], ['kas', L('⛰️ أسعار الكسارات بس', '⛰️ Crushers only')]);
+  if (!VIEWS.some((v) => v[0] === S.v)) S.v = 'all';
+  const sel = (lbl, opts, val, cls) => { const x = el('select', {'aria-label': lbl, class: cls || ''}, el('option', {value: ''}, lbl), ...opts.map(([v, t]) => el('option', {value: v}, t))); x.value = opts.some((o) => o[0] === val) ? val : ''; return x; };
+  const addBtn = el('button', {type: 'button', class: 'pv-add'}, L('➕ ضيف سعر جديد', '➕ Add a new price'));
+  addBtn.addEventListener('click', () => pvAdd());
+  const topBox = el('div', {class: 'pv-top'}), out = el('div', {});
+  box.replaceChildren(addBtn, topBox, out);
+  const draw = () => {
+    // what is on screen now
+    let groups; // [{co, sts: [{stn, st, facs|lines}]}]
+    const vSel = el('select', {'aria-label': L('اعرض', 'Show'), class: 'pv-w'}, ...VIEWS.map(([v, t]) => el('option', {value: v}, t))); vSel.value = S.v;
+    let names = [], items = [], rowsAll = [];
+    if (S.v === 'all') { rowsAll = allRows(); rowsAll.forEach((r) => r.items.forEach((it) => { if (it.suRaw) names.push(it.suRaw); if (it.kz && it.kz !== 'توريد كامل') names.push(it.kz); })); }
+    else { items = listItems(S.v); items.forEach((it) => { if (it.who) names.push(it.who); }); }
+    const cosAll = uniq((S.v === 'all' ? rowsAll : items).map((x) => x.co).filter(Boolean)).sort(ar);
+    if (S.co && !cosAll.includes(S.co)) S.co = '';
+    const stsAll = uniq((S.v === 'all' ? rowsAll : items).filter((x) => !S.co || x.co === S.co).map((x) => x.co + '\u0001' + x.stn)).sort(ar);
+    if (S.st && !stsAll.includes(S.st)) S.st = '';
+    names = uniq(names.filter(Boolean)).sort(ar); if (S.su && !names.includes(S.su)) S.su = '';
+    const kasV = S.v === 'kas';
+    const cSel = sel(kasV ? L('كل الكسارات', 'All crushers') : L('🏢 كل الشركات', '🏢 All companies'), cosAll.map((c) => [c, c]), S.co);
+    const sSel = sel(kasV ? L('كل الكسارات', 'All crushers') : L('📍 كل المحطات', '📍 All stations'), stsAll.map((k) => { const [c, s] = k.split('\u0001'); return [k, S.co || kasV ? s : c + ' — ' + s]; }), S.st);
+    const whoLbl = S.v === 'car' ? L('🚚 كل الناقلين', '🚚 All transporters') : S.v === 'kas' ? L('⛰️ كل الكسارات', '⛰️ All crushers') : L('👤 كل الموردين والناقلين', '👤 All suppliers and transporters');
+    const uSel = sel(whoLbl, names.map((n) => [n, n]), S.su, 'pv-w');
+    vSel.addEventListener('change', () => { S.v = vSel.value; S.su = ''; draw(); });
+    cSel.addEventListener('change', () => { S.co = cSel.value; S.st = ''; draw(); });
+    sSel.addEventListener('change', () => { S.st = sSel.value; draw(); });
+    uSel.addEventListener('change', () => { S.su = uSel.value; draw(); });
+    topBox.replaceChildren(vSel, ...(kasV ? [sSel] : [cSel, sSel]), ...(S.v === 'sale' ? [] : [uSel]));
+    if (kasV) sSel.classList.add('pv-w');
+    out.replaceChildren();
+    out.append(el('div', {class: 'pv-unit'}, (isC ? L('الأسعار بالجنيه للطن وشاملة الضريبة 14% (أ علي الواحة أسعاره أصلاً شاملة، ونقل سينا من غير ضريبة).', 'EGP per ton incl. 14% VAT.') : L('الأسعار بالجنيه للمتر (أو للطن لو الشغل بالطن)، من غير ضريبة.', 'EGP per m³ (or ton), before VAT.')) + ' ' + (S.v === 'all' ? L('كل سعر بيع بيتقارن بأسعار الشراء اللي في نفس فترته بس. ', 'Each sale price is compared only with purchase prices of its own period. ') : '') + L('دوس على أي سعر تشوف الهيستوري بتاعه.', 'Tap any price for its history.')));
+    const passSt = (x) => (!S.co || x.co === S.co) && (!S.st || x.co + '\u0001' + x.stn === S.st);
+    const byCo = new Map(); const put = (co, stn, v) => { if (!byCo.has(co)) byCo.set(co, new Map()); const m = byCo.get(co); if (!m.has(stn)) m.set(stn, []); m.get(stn).push(v); };
+    const dl = [];
+    if (S.v === 'all') {
+      rowsAll.filter(passSt).forEach((r) => { const its = r.items.filter((it) => !S.su || it.suRaw === S.su || it.kz === S.su); if (S.su && !its.length) return; put(r.co, r.stn, {...r, its}); });
+    } else items.filter(passSt).filter((it) => !S.su || it.who === S.su).forEach((it) => put(it.co, it.stn, it));
+    if (!byCo.size) { out.append(el('div', {class: 'pv-empty'}, L('مفيش أسعار للاختيار ده', 'No prices for this selection'))); trNode(out); return; }
+    [...byCo.keys()].sort(ar).forEach((co) => { if (!kasV) out.append(el('div', {class: 'pv-co'}, co));
+      const m = byCo.get(co);
+      [...m.keys()].sort(ar).forEach((stn) => { const L0 = m.get(stn); const card = el('div', {class: 'pv-card'});
+        const head = el('div', {class: 'pv-st'}, el('span', {class: 'pv-stn'}, (kasV ? '⛰️ ' : '📍 ') + stn)); card.append(head);
+        if (S.v === 'all') {
+          const stRaw = L0[0].st; const hb = el('button', {type: 'button', class: 'pv-hb'}, L('📜 الأسعار القديمة', '📜 Old prices')); hb.addEventListener('click', () => pvStHist(co + ' — ' + stn, stRaw)); head.append(hb);
+          L0.sort((a, b) => ar(a.fac, b.fac)).forEach((r) => {
+            const saleTxt = r.sale != null ? L('بنبيع بـ ', 'We sell at ') + pvP(r.sale) : L('سعر البيع مش معروف', 'Sale price unknown');
+            const fh = el('div', {class: 'pv-fac'}, el('span', {class: 'pv-facn'}, facLbl(r.fac), r.from ? el('span', {class: 'pv-s'}, L('السعر ده من ', 'This price since ') + FD(r.from)) : ''), el('span', {class: 'pv-sale'}, saleTxt, r.saleSrc === 'offer' ? el('span', {class: 'pv-b pv-new'}, L('🆕 جديد', '🆕 New')) : ''));
+            if (r.saleSrc === 'offer' && r.saleQ) { fh.style.cursor = 'pointer'; fh.addEventListener('click', () => pvForm(r.saleQ)); }
+            card.append(fh);
+            if (!r.its.length) { card.append(el('div', {class: 'pv-none'}, L('لسه مفيش أسعار شراء من ساعة ما سعر البيع ده بدأ. ضيف سعر الشراء الجديد، أو شوف «الأسعار القديمة».', 'No purchase price yet since this sale price started.'))); return; }
+            card.append(el('div', {class: 'pv-g pv-hd'}, el('span', {}, isC ? L('المورد', 'Supplier') : L('الناقل / المورد', 'Transporter / supplier')), el('span', {class: 'pv-v'}, L('الشراء', 'Purchase')), el('span', {class: 'pv-v'}, L('المكسب', 'Profit'))));
+            const priced = r.its.filter((it) => it.p != null);
+            r.its.forEach((it, i) => { const isQ = it.kind === 'quote'; const pf = r.sale == null || it.p == null ? null : Math.round((r.sale - it.p) * 100) / 100;
+              const nm = el('span', {class: 'pv-n'}, it.su, isQ ? el('span', {class: 'pv-b pv-new'}, L('🆕 جديد', '🆕 New')) : '', (priced.length > 1 && it === priced[0]) ? el('span', {class: 'pv-b pv-best'}, L('⭐ الأرخص', '⭐ Cheapest')) : '',
+                (!isC && it.brk && !String(it.su).includes(it.brk)) ? el('span', {class: 'pv-s'}, it.brk) : '', isQ ? el('span', {class: 'pv-s'}, L('من ', 'Since ') + FD(it.d)) : '');
+              const ln = el('div', {class: 'pv-g pv-ln'}, nm, el('span', {class: 'pv-v'}, pvP(it.p)), el('span', {class: 'pv-v ' + (pf == null ? '' : pf < 0 ? 'pv-ls' : 'pv-pr')}, pf == null ? '—' : pvP(pf)));
+              ln.addEventListener('click', () => (isQ ? pvForm(it.q) : pvSuHist(r, it))); card.append(ln);
+              dl.push({name: co + ' — ' + stn + ' — ' + r.fac + ' — ' + it.su, val: it.p, sub: L('بيع ', 'sale ') + pvP(r.sale) + ' · ' + L('مكسب ', 'profit ') + pvP(pf)}); }); });
+        } else {
+          const sale = S.v === 'sale';
+          card.append(el('div', {class: 'pv-g two pv-hd'}, el('span', {}, sale ? (isC ? L('المصنع', 'Factory') : L('نوع السن', 'Stone type')) : kasV ? L('نوع السن', 'Stone type') : S.v === 'car' ? L('الناقل', 'Transporter') : L('المورد', 'Supplier')), el('span', {class: 'pv-v'}, L('السعر', 'Price'))));
+          L0.sort((a, b) => (sale || kasV ? ar(a.nm, b.nm) : (a.p - b.p) || ar(a.nm, b.nm))).forEach((it) => {
+            const nm = el('span', {class: 'pv-n'}, sale ? facLbl(it.nm) : it.nm, it.q ? el('span', {class: 'pv-b pv-new'}, L('🆕 جديد', '🆕 New')) : '', it.sub ? el('span', {class: 'pv-s'}, it.sub) : '', el('span', {class: 'pv-s'}, (it.trip && !it.q ? L('آخر نقلة ', 'Last trip ') : L('من ', 'Since ')) + FD(it.d) + ' · ' + L('لل', 'per ') + it.u));
+            const pv = el('span', {class: 'pv-v'}, pvP(it.p), it.was != null ? el('span', {class: 'pv-was'}, L('كان ', 'was ') + pvP(it.was)) : '');
+            const ln = el('div', {class: 'pv-g two pv-ln'}, nm, pv);
+            ln.addEventListener('click', () => { if (it.q) return pvForm(it.q); if (it.h) priceDrill(co + ' — ' + stn + ' — ' + it.nm, it.h); });
+            card.append(ln); dl.push({name: (kasV ? '' : co + ' — ') + stn + ' — ' + it.nm, val: it.p, sub: L('من ', 'since ') + FD(it.d)}); });
+        }
+        out.append(card); }); });
+    const d = el('button', {type: 'button', class: 'pv-dl'}, L('⬇️ نزّل الأسعار اللي قدامك', '⬇️ Download these prices'));
+    d.addEventListener('click', (e) => listDlMenu(e.currentTarget, {title: L('الأسعار', 'Prices') + ' — ' + VIEWS.find((v) => v[0] === S.v)[1], rows: dl, opts: {fmt: (v) => pvP(v), noTotal: true}, tot: null}));
+    out.append(d); trNode(out); };
+  QT.redraw = () => { if (box.isConnected) draw(); };
+  draw();
+}
+// prices now: every period is compared with its own period. The current sale price started on some day (the first trip at it, or the day a new sale price was entered);
+// only purchase prices from that day on are compared with it (plus new purchase prices entered). Older ones are in «الأسعار القديمة».
+function pvNow() { const G = cemNow({}); const T = prTrips().slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)); const by = {};
+  T.forEach((x) => { const k = [x.co, x.stn, x.fac].join('\u0001'); (by[k] = by[k] || []).push(x); });
+  G.forEach((r) => { let start = r.saleD || '';
+    if (r.saleSrc === 'trip') { const L2 = by[[r.co, r.stn, r.fac].join('\u0001')] || []; for (let i = L2.length - 1; i >= 0; i--) { if (L2[i].sIn == null) continue; if (Math.abs(L2[i].sIn - r.sale) < 0.005) start = L2[i].d; else break; } }
+    r.from = start; const n0 = r.items.length;
+    r.items = r.items.filter((it) => it.kind === 'quote' || !start || it.d >= start); r.oldN = n0 - r.items.length; });
+  return G; }
+// the history windows, in the same look as the page
+const pvFacL = (f) => (window.__cem ? '🏭 ' : '🪨 ') + f;
+function pvModal(title, note, nodes) { const old = document.getElementById('dmodal'); if (old) old.remove(); const m = el('div', {id: 'dmodal', class: 'modal'});
+  m.append(el('div', {class: 'mbox dbox'}, el('div', {class: 'dhead'}, el('h3', {}, title), el('button', {type: 'button', class: 'x', 'aria-label': 'close'}, '✕')), note ? el('div', {class: 'pv-unit'}, note) : '', ...nodes));
+  m.addEventListener('click', (e) => { if (e.target === m || e.target.classList.contains('x')) m.remove(); }); document.body.append(m); trNode(m); }
+const pvHd = (a) => el('div', {class: 'pv-g pv-hd'}, el('span', {}, a), el('span', {class: 'pv-v'}, L('الشراء', 'Purchase')), el('span', {class: 'pv-v'}, L('المكسب', 'Profit')));
+const pvRow = (nm, sub, b, pf, on) => { const ln = el('div', {class: 'pv-g pv-ln'}, el('span', {class: 'pv-n'}, nm, sub ? el('span', {class: 'pv-s'}, sub) : ''), el('span', {class: 'pv-v'}, pvP(b)), el('span', {class: 'pv-v ' + (pf == null ? '' : pf < 0 ? 'pv-ls' : 'pv-pr')}, pf == null ? '—' : pvP(pf))); if (on) ln.addEventListener('click', on); else ln.style.cursor = 'default'; return ln; };
+// a supplier's prices at one station / factory, period by period, newest first (tap a period for its trips)
+function pvSuHist(r, it) { const isC = !!window.__cem;
+  const T = prTrips().filter((x) => x.co === r.co && x.stn === r.stn && x.fac === r.fac && x.su === it.su).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  const per = []; T.forEach((x) => { const c = per[per.length - 1]; if (c && c.b === x.bIn && c.s === x.sIn) { c.d2 = x.d; c.list.push(x); } else per.push({b: x.bIn, s: x.sIn, d1: x.d, d2: x.d, list: [x]}); });
+  const tripsOf = (p) => drill(it.su + ' — ' + FD(p.d1), p.list.slice().reverse().map((x) => ({name: FD(x.d) + ' — ' + F2(x.q) + ' ' + L(isC ? 'طن' : 'م³', isC ? 't' : 'm³') + (x.r.bon ? L(' — بون ', ' — bon ') + x.r.bon : ''), val: x.bIn, sub: L('بيع ', 'sale ') + pvP(x.sIn)})), {fmt: (v) => pvP(v), noTotal: true});
+  const nodes = [el('div', {class: 'pv-fac'}, el('span', {class: 'pv-facn'}, pvFacL(r.fac)), el('span', {class: 'pv-sale'}, it.su)), pvHd(L('الفترة', 'Period'))];
+  per.reverse().forEach((p) => nodes.push(pvRow((p.d1 === p.d2 ? FD(p.d1) : FD(p.d1) + L(' لـ ', ' → ') + FD(p.d2)), L('بنبيع بـ ', 'Sold at ') + pvP(p.s) + ' · ' + p.list.length + L(' نقلة', ' trips'), p.b, p.b == null ? null : p.s - p.b, () => tripsOf(p))));
+  if (!per.length) nodes.push(el('div', {class: 'pv-none'}, L('مفيش نقلات', 'No trips')));
+  pvModal(r.co + ' — ' + r.stn, L('الأسعار فترة فترة، الأحدث فوق. دوس على أي فترة تشوف نقلاتها.', 'Period by period, newest first. Tap a period for its trips.'), nodes);
+}
+// a station's old prices: each time the sale price changed, and who you bought from at what price
+function pvStHist(title, st) {
+  const H2 = cemHist({st}, 'all'); const nodes = [];
+  H2.forEach((R) => R.per.forEach((p) => { nodes.push(el('div', {class: 'pv-fac'}, el('span', {class: 'pv-facn'}, pvFacL(R.fac), el('span', {class: 'pv-s'}, L('من ', 'From ') + FD(p.d1) + L(' لـ ', ' to ') + (p.to ? FD(p.to) : L('دلوقتي', 'now')))), el('span', {class: 'pv-sale'}, L('بنبيع بـ ', 'Sold at ') + pvP(p.s))));
+    if (!p.segs.length) return; nodes.push(pvHd(window.__cem ? L('المورد', 'Supplier') : L('الناقل / المورد', 'Transporter / supplier')));
+    p.segs.forEach((g) => nodes.push(pvRow(g.su, (g.d1 === g.d2 ? FD(g.d1) : FD(g.d1) + L(' لـ ', ' → ') + FD(g.d2)) + ' · ' + g.list.length + L(' نقلة', ' trips'), g.b, g.b == null ? null : p.s - g.b, null))); }));
+  if (!nodes.length) nodes.push(el('div', {class: 'pv-empty'}, L('مفيش أسعار قديمة للمحطة دي', 'No old prices for this station')));
+  pvModal(title, L('كل ما سعر البيع يتغير بتبدأ فترة جديدة، وتحتها كل مورد اشتريت منه وبكام. الأحدث فوق.', 'A new period each time the sale price changed, newest first.'), nodes);
+}
+// ➕: sign in once with the operations account if needed, then the form
+function pvAdd() {
+  if (QT.state === 'ready' && !QT.err) return pvForm(null);
+  const old = document.getElementById('dmodal'); if (old) old.remove();
+  const m = el('div', {id: 'dmodal', class: 'modal'}); const fs = 'width:100%;padding:12px;margin:4px 0 10px;font-size:16px;box-sizing:border-box';
+  const body = el('div', {});
+  if (QT.state === 'login') {
+    const u = el('input', {style: fs, placeholder: L('اسم الدخول', 'Username'), autocomplete: 'username'}), p = el('input', {type: 'password', style: fs, placeholder: L('الباسورد', 'Password'), autocomplete: 'current-password'});
+    const e2 = el('div', {'aria-live': 'polite', style: 'color:var(--bad,#c0392b);font-size:13px;min-height:18px'}); const go = el('button', {type: 'button', class: 'pv-add', style: 'margin:6px 0 0'}, L('دخول', 'Sign in'));
+    go.addEventListener('click', async () => { if (!u.value.trim() || !p.value) { e2.textContent = L('اكتب اسم الدخول والباسورد', 'Enter username and password'); return; } go.disabled = true; go.textContent = L('بيدخل…', 'Signing in…');
+      try { await qtLogin(u.value, p.value); let n = 0; const w = () => { if (QT.state === 'ready') { m.remove(); pvForm(null); } else if (n++ < 40) setTimeout(w, 150); }; w(); } catch (e) { go.disabled = false; go.textContent = L('دخول', 'Sign in'); e2.textContent = L('اسم الدخول أو الباسورد غلط', 'Wrong username or password'); } });
+    body.append(el('div', {style: 'font-size:14px;margin:0 0 10px;line-height:1.6'}, L('علشان تحفظ أسعار جديدة، ادخل مرة واحدة بس بحساب «تشغيل بيونير» (حساب المدير). الموبايل هيفتكره بعد كده.', 'Sign in once with your operations dashboard admin account.')), u, p, e2, go);
+  } else body.append(el('div', {style: 'font-size:15px;line-height:1.7;padding:6px 0'}, QT.err === 'denied' ? L('الحساب اللي داخل بيه في «تشغيل بيونير» مش حساب مدير، فمش هيقدر يحفظ أسعار.', 'The operations account in use is not an admin.') : QT.state === 'fail' || QT.err ? L('مش قادر أوصل دلوقتي — اتأكد من النت وجرّب تاني.', 'Cannot connect — check the internet and try again.') : L('استنى ثانية وجرّب تاني…', 'One moment, then try again…')));
+  m.append(el('div', {class: 'mbox dbox'}, el('div', {class: 'dhead'}, el('h3', {}, L('➕ سعر جديد', '➕ New price')), el('button', {type: 'button', class: 'x', 'aria-label': 'close'}, '✕')), body));
+  m.addEventListener('click', (e) => { if (e.target === m || e.target.classList.contains('x')) m.remove(); });
+  document.body.append(m); trNode(m);
+}
+// the new-price form: sale to a customer, or a purchase (cement: from a supplier; stone: transport or full supply)
+function pvForm(q) {
+  if (q && QT.state !== 'ready') return;
+  const isC = !!window.__cem; const NM = cemNames();
+  const old = document.getElementById('dmodal'); if (old) old.remove();
+  const m = el('div', {id: 'dmodal', class: 'modal'});
+  const fs = 'width:100%;padding:12px;margin:4px 0 12px;font-size:16px;box-sizing:border-box;border-radius:10px';
+  const lab = (t) => el('div', {style: 'font-size:14px;font-weight:700'}, t);
+  const combo = (ph, list, val) => { const sel = el('select', {style: fs}); const inp = el('input', {style: fs, placeholder: L('اكتب الاسم الجديد', 'Type the new name'), autocomplete: 'off'}); inp.hidden = true;
+    const fill = (L2, v) => { sel.replaceChildren(el('option', {value: ''}, ph), ...L2.map((o) => el('option', {value: o}, o)), el('option', {value: '__new'}, L('✏️ اكتب جديد…', '✏️ Type a new one…')));
+      if (v && L2.includes(v)) { sel.value = v; inp.hidden = true; } else if (v) { sel.value = '__new'; inp.value = v; inp.hidden = false; } else { sel.value = ''; inp.hidden = true; } };
+    sel.addEventListener('change', () => { inp.hidden = sel.value !== '__new'; if (!inp.hidden) setTimeout(() => { try { inp.focus(); } catch (e) {} }, 30); c.onchange && c.onchange(); });
+    inp.addEventListener('input', () => { c.onchange && c.onchange(); });
+    const c = {box: el('div', {}, sel, inp), get: () => (sel.value === '__new' ? inp.value.trim() : sel.value), fill, onchange: null}; fill(list, val); return c; };
+  const TYPES = isC ? [['sale', L('💰 بيع لعميل', '💰 Sale')], ['buy', L('🔵 شراء من مورد', '🔵 Purchase')]] : [['sale', L('💰 بيع لعميل', '💰 Sale')], ['car', L('🚚 نقل', '🚚 Transport')], ['full', L('📦 توريد كامل', '📦 Full supply')]];
+  let type = q ? (q.kind === 'sale' ? 'sale' : isC ? 'buy' : (q.kind === 'full' ? 'full' : 'car')) : 'sale';
+  const tg = el('div', {class: 'pv-tg'}); const tBtns = TYPES.map(([v, t]) => { const b = el('button', {type: 'button'}, t); b.addEventListener('click', () => { type = v; sync(); }); tg.append(b); return [v, b]; });
+  const stOf = (co) => [...new Set(NM.stations.filter((x) => cuShort(x.co) === co).map((x) => stShort(x.st)))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const cSu = combo(L('اختار', 'Pick'), NM.sups, q ? (q.su || '') : '');
+  const cCo = combo(L('اختار الشركة', 'Pick the company'), NM.cos, q ? cuShort(q.co) : '');
+  const cSt = combo(L('اختار المحطة', 'Pick the station'), stOf(q ? cuShort(q.co) : ''), q ? stShort(q.st) : '');
+  cCo.onchange = () => cSt.fill(stOf(cCo.get()), cSt.get());
+  const cFa = combo(isC ? L('اختار المصنع', 'Pick the factory') : L('اختار نوع السن', 'Pick the stone type'), NM.facs, q ? (isC ? (facN(q.fac) || q.fac || '') : (q.mat || '')) : '');
+  const cKz = combo(L('اختار الكسارة', 'Pick the crusher'), NM.kzs || [], q ? (q.kz || '') : '');
+  const kp = el('input', {type: 'number', inputmode: 'decimal', step: '0.01', min: '0', style: fs, placeholder: L('سعر السن في الكسارة للمتر', 'Crusher price per m³')}); kp.value = q && q.kp ? q.kp : '';
+  const lastKp = () => { const k = cKz.get(), m0 = cFa.get(); if (!k || kp.value) return; const t = prTrips().filter((x) => x.kz === k && x.fac === m0 && x.kp > 0).pop(); if (t) kp.value = t.kp; };
+  cKz.onchange = lastKp; cFa.onchange = lastKp;
+  const pr = el('input', {type: 'number', inputmode: 'decimal', step: '0.01', min: '0', style: fs, placeholder: isC ? L('مثلاً 3820', 'e.g. 3820') : L('مثلاً 335', 'e.g. 335')}); pr.value = q ? q.p : '';
+  const dt = el('input', {type: 'date', style: fs}); dt.value = q ? q.d : isoToday();
+  const nt = el('input', {style: fs, placeholder: L('ملاحظة (لو عاوز)', 'Note (optional)'), autocomplete: 'off'}); nt.value = q ? (q.note || '') : '';
+  const suLab = lab(''), pLab = lab(''); const suBox = el('div', {}, suLab, cSu.box);
+  const kzBox = el('div', {}, lab(L('الكسارة', 'Crusher')), cKz.box, lab(L('سعر الكسارة للمتر (بيتملى لوحده بآخر سعر)', 'Crusher price per m³ (filled with the last price)')), kp);
+  const msg = el('div', {'aria-live': 'polite', style: 'color:var(--bad,#c0392b);font-size:14px;min-height:20px;margin-bottom:6px'});
+  const sync = () => { tBtns.forEach(([v, b]) => b.setAttribute('aria-pressed', String(v === type))); suBox.hidden = type === 'sale'; kzBox.hidden = type !== 'car';
+    suLab.textContent = type === 'car' ? L('الناقل', 'Transporter') : L('المورد', 'Supplier');
+    pLab.textContent = type === 'sale' ? (isC ? L('سعر البيع للطن (شامل الضريبة)', 'Sale price per ton (incl. VAT)') : L('سعر البيع للمتر (من غير الضريبة)', 'Sale price per m³ (before VAT)')) : type === 'buy' ? L('سعر الشراء للطن (شامل الضريبة)', 'Purchase price per ton (incl. VAT)') : type === 'car' ? L('سعر النقل للمتر', 'Transport price per m³') : L('سعر التوريد الكامل للمتر', 'Full supply price per m³'); msg.textContent = ''; };
+  m.addEventListener('input', () => { msg.textContent = ''; });
+  const save = el('button', {type: 'button', class: 'pv-add', style: 'flex:1;margin:0'}, L('💾 احفظ', '💾 Save'));
+  save.addEventListener('click', async () => {
+    const su = cSu.get(), co = cCo.get(), stn = cSt.get(), fac = cFa.get(), p = Math.round(Number(pr.value) * 100) / 100, d = dt.value;
+    const isCar = type === 'car', kz = isCar ? cKz.get() : '', kpv = isCar ? Math.round(Number(kp.value) * 100) / 100 : 0;
+    const bad = (type !== 'sale' && !su) ? (isCar ? L('اختار الناقل أو اكتبه', 'Pick or type the transporter') : L('اختار المورد أو اكتبه', 'Pick or type the supplier')) : !co ? L('اختار الشركة أو اكتبها', 'Pick or type the company') : !stn ? L('اختار المحطة أو اكتبها', 'Pick or type the station') : !fac ? (isC ? L('اختار المصنع أو اكتبه', 'Pick or type the factory') : L('اختار نوع السن أو اكتبه', 'Pick or type the stone type')) : (isCar && !kz) ? L('اختار الكسارة أو اكتبها', 'Pick or type the crusher') : !(p > 0) ? L('اكتب السعر', 'Enter the price') : (isCar && !(kpv > 0)) ? L('اكتب سعر الكسارة', 'Enter the crusher price') : !d ? L('اختار التاريخ', 'Pick the date') : '';
+    if (bad) { msg.textContent = bad; return; }
+    const known = NM.stations.find((x) => cuShort(x.co) === co && stShort(x.st) === stn);
+    const base0 = {co: known ? known.co : (NM.coFull[co] || co), st: known ? known.st : co + ' ( ' + stn + ' )', p, d, note: nt.value.trim()};
+    const v = type === 'sale' ? (isC ? {div: 'cem', kind: 'sale', ...base0, fac} : {div: 'sen', kind: 'sale', ...base0, mat: fac}) : isC ? {div: 'cem', su, ...base0, fac} : {div: 'sen', su, ...base0, mat: fac, kind: type, kz, kp: kpv};
+    save.disabled = true; save.textContent = L('بيتحفظ…', 'Saving…');
+    try { await qtSave(q && q.id, v); m.remove(); } catch (e) { save.disabled = false; save.textContent = L('💾 احفظ', '💾 Save'); msg.textContent = e && e.code === 'permission-denied' ? L('الحساب ده مينفعش يحفظ (لازم حساب مدير)', 'This account cannot save (admin only)') : L('ماتحفظش — اتأكد من النت وجرّب تاني', 'Not saved — check the connection and try again'); }
+  });
+  const acts = el('div', {style: 'display:flex;gap:8px;margin-top:4px'}, save);
+  if (q) { const del = el('button', {type: 'button', class: 'pv-hb', style: 'padding:12px 14px;font-size:14px'}, L('🗑 امسح', '🗑 Delete')); let sure = false;
+    del.addEventListener('click', async () => { if (!sure) { sure = true; del.textContent = L('متأكد؟ دوس تاني', 'Sure? Tap again'); return; } del.disabled = true; try { await qtDel(q.id); m.remove(); } catch (e) { del.disabled = false; msg.textContent = L('ماتمسحش — جرّب تاني', 'Not deleted — try again'); } });
+    acts.append(del); }
+  m.append(el('div', {class: 'mbox dbox'}, el('div', {class: 'dhead'}, el('h3', {}, q ? L('✏️ تعديل سعر', '✏️ Edit price') : L('➕ سعر جديد', '➕ New price')), el('button', {type: 'button', class: 'x', 'aria-label': 'close'}, '✕')),
+    lab(L('السعر ده:', 'This price is:')), ...(q ? [] : [tg]), ...(q ? [el('div', {style: 'font-size:15px;font-weight:800;margin:4px 0 12px'}, TYPES.find((t) => t[0] === type)[1])] : []),
+    suBox, lab(L('الشركة', 'Company')), cCo.box, lab(L('المحطة', 'Station')), cSt.box, lab(isC ? L('المصنع', 'Factory') : L('نوع السن', 'Stone type')), cFa.box, kzBox, pLab, pr, lab(L('من يوم', 'From')), dt, lab(L('ملاحظة', 'Note')), nt,
+    el('div', {style: 'font-size:12.5px;color:var(--muted);margin:-4px 0 10px;line-height:1.6'}, L('كل خانة تختار من القايمة أو تكتب جديد. أول ما تحفظ، السعر ده هو اللي يتحسب، والقديم يروح في الهيستوري.', 'Pick from the list or type a new one. Once saved, this price is the one used.')), msg, acts));
+  m.addEventListener('click', (e) => { if (e.target === m || e.target.classList.contains('x')) m.remove(); });
+  document.body.append(m); trNode(m); sync();
+}
 MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
   sub: () => L('التسعيرة: بيع ونقل وكسارات', 'Price list: sale, transport, crushers'),
   list(box) {
+    if (window.__cem || D.group === 'sen') return prV2(box);
     const H = priceHist(); const st = {mode: '', d: '', c: '', f: {}};
     const modeSel = el('select', {'aria-label': L('الفترة', 'Period')}); modeSel.append(new Option(L('الأسعار الجارية', 'Current prices'), ''), new Option(L('بتاريخ معين', 'On a date'), 'date'));
     const dIn = el('input', {type: 'date', class: 'search', style: 'max-width:170px', hidden: true}), cIn = el('input', {type: 'date', class: 'search', style: 'max-width:170px'});
