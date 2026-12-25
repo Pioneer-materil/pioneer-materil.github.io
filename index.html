@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261225083104">
+<meta name="dv" content="20261225083855">
 <meta name="theme-color" content="#13427e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1672,7 +1672,9 @@ MODS.prices = {icon: '🏷️', t: ['الأسعار', 'Prices'],
     if (window.__cem || D.group === 'sen') { typeSel.insertBefore(new Option(L('⚖️ مقارنة البيع والشراء بالشهر (المكسب)', '⚖️ Sale vs purchase by month (profit)'), 'cmp'), typeSel.options[0]);
       typeSel.insertBefore(new Option(L('🗂️ كل الأسعار الجديد والقديم', '🗂️ All prices, new and old'), 'histall'), typeSel.options[0]);
       typeSel.insertBefore(new Option(L('📜 الأسعار القديمة', '📜 Old prices'), 'hist'), typeSel.options[0]);
-      typeSel.insertBefore(new Option(L('🛒 الأسعار الشغالة دلوقتي (اطلب من مين)', '🛒 Prices now (who to order from)'), 'now'), typeSel.options[0]); typeSel.value = 'now'; st.type = 'now'; qtInit();
+      typeSel.insertBefore(new Option(L('🛒 الأسعار الشغالة دلوقتي (اطلب من مين)', '🛒 Prices now (who to order from)'), 'now'), typeSel.options[0]); qtInit();
+      // stone and cement keep opening on the usual sheet (company → station → each supplier's price); the new views are extra choices at the end of the list
+      ['now', 'hist', 'histall', 'cmp'].forEach((v) => { const o = [...typeSel.options].find((x) => x.value === v); if (o) typeSel.append(o); }); typeSel.value = ''; st.type = '';
       const ms = uniq((D.trips || []).filter((r) => r.q > 0 && r.p > 0).map((r) => String(r.d).slice(0, 7))).sort().reverse(); ms.forEach((m) => mSel.append(new Option(ML(m), m))); mSel.append(new Option(L('كل الشهور', 'All months'), ''));
       st.m = ms[0] || ''; mSel.value = st.m; mSel.addEventListener('change', () => { st.m = mSel.value; draw(); }); }
     modeSel.addEventListener('change', () => { st.mode = modeSel.value; dIn.hidden = !st.mode; if (st.mode && !dIn.value) dIn.value = new Date().toISOString().slice(0, 10); st.d = st.mode ? dIn.value : ''; draw(); });
