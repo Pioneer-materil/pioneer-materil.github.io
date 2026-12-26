@@ -268,6 +268,23 @@ details.msec summary h3{margin:0}
 .sbar2 b{font-size:19px;font-weight:800;display:block}
 .sbar2 small{font-size:12.5px;opacity:.85}
 .ackchip{background:var(--good);border-radius:8px;padding:3px 10px;font-size:14px;font-weight:700;white-space:nowrap}
+.pgr{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px}
+.pgr .pill{background:var(--accent);color:var(--brand);border-radius:999px;padding:3px 16px;font-weight:900;font-size:20px}
+.pgr .dots{display:flex;gap:7px}.pgr .dots i{width:13px;height:13px;border-radius:50%;background:#c3ccd7;display:block}.pgr .dots i.on{background:var(--brand)}.pgr .dots i.dn{background:var(--good)}
+.one{background:#fff;border-radius:22px;padding:16px 14px;box-shadow:0 2px 10px rgba(0,0,0,.08);text-align:center;display:flex;flex-direction:column;gap:12px}
+.one .oc{font-size:32px;font-weight:900;line-height:1.2}.one .os{font-size:22px;font-weight:700;color:#3d4a5a;line-height:1.3}
+.one .onote{font-size:18px;font-weight:700;background:#fff8e6;border-radius:12px;padding:6px 10px}
+.one .om{border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.one .omn{font-size:30px;font-weight:900}.one .omq{font-size:22px;font-weight:800}.one .omq b{font-size:36px}
+.one .omd{font-size:22px;font-weight:800}.one .omd b{font-size:46px;color:var(--good)}
+.one .big{width:100%;min-height:76px;border:0;border-radius:18px;background:var(--good);color:#fff;font:900 28px Cairo,system-ui,sans-serif}
+.one .big:disabled{background:#c3ccd7}
+.one .undo{background:none;border:0;color:#3d4a5a;text-decoration:underline;font:700 17px Cairo,system-ui,sans-serif;padding:6px}
+.one .ofull{font-size:20px;font-weight:900;color:var(--good)}
+.one .oinfo{font-size:17px;font-weight:700;color:#3d4a5a}
+.onav{display:flex;gap:10px;margin:12px 0}
+.onav button{flex:1;min-height:62px;border:0;border-radius:16px;font:900 21px Cairo,system-ui,sans-serif;background:var(--brand);color:#fff}
+.onav button.sec{flex:0 0 34%;background:#dfe5ec;color:var(--brand)}.onav button.hl{background:var(--accent);color:var(--brand)}
 .crow{background:var(--panel);border:1px solid var(--line);border-inline-start:6px solid var(--accent);border-radius:12px;padding:7px 10px;margin-bottom:8px}
 .crow.st-good{border-inline-start-color:var(--good)} .crow.st-bad{border-inline-start-color:var(--bad)}
 .cr1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -424,7 +441,7 @@ import {getMessaging,getToken,isSupported as fcmSupported} from 'https://www.gst
 
 const CFG={apiKey:"AIzaSyDBkNiAHVjCHUtLOC2NSkcj-jabO4_JUVc",authDomain:"pioneer-operations.firebaseapp.com",projectId:"pioneer-operations",storageBucket:"pioneer-operations.firebasestorage.app",messagingSenderId:"152264042092",appId:"1:152264042092:web:cc44d062a0f99298a81a49"};
 const MAIL='@pioneer-ops.local';
-const BUILD='20261219170823';
+const BUILD='20261226154500';
 function freshReload(b){try{const u=new URL(location.href);if(u.searchParams.get('v')===b){return;}u.searchParams.set('v',b);location.replace(u.toString());}catch(e){location.reload();}}
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__')){if(!SUP.dirty&&$('#modal').hidden)keepDiv();freshReload(m[1]);}}catch(e){}}
 setInterval(checkUpdate,120000);setTimeout(checkUpdate,1500);
@@ -799,7 +816,7 @@ function tick(){
    ===================================================================== */
 const SUP={day:null,order:null,exec:null,hours:{},locked:false,keys:[],prevKey:null,saving:null,newDay:0,reqSent:false,loaded:false,dirty:false};
 async function startSupplier(){
-  const sid=ME.sid;SUP.day=opDay();SUP.locked=false;SUP.order=null;SUP.loaded=false;
+  const sid=ME.sid;if(SUP.day!==opDay())SUP.gi=null;SUP.day=opDay();SUP.locked=false;SUP.order=null;SUP.loaded=false;
   if(!SUP.dirty)SUP.exec=null;
   $('#backbtn').hidden=true;$('#crumb').textContent='';
   try{const sp=await getDoc(doc(db,C('sup'),sid));SUP.keys=sp.exists()?(sp.data().keys||[]):[];}catch(e){SUP.keys=[];}
@@ -855,30 +872,34 @@ function renderSupplier(){
   const groups=[];const gi={};
   for(const ln of o.lines){const key=ln.cid+'|'+ln.stid+'|'+(ln.note||'');if(!(key in gi)){gi[key]=groups.length;groups.push({c:ln.customer,st:ln.station,stid:ln.stid,note:ln.note||'',L:[]});}groups[gi[key]].L.push(ln);}
   const trips=n=>LANG==='ar'?(n>=3&&n<=10?`${n} نقلات`:`${n} نقلة`):`${n} ${n===1?'trip':'trips'}`;
-  for(const g of groups){
+  const MC=['#1f5aa6','#a8530a','#6a3fa0','#0f7a6b'],MB=['#e8f0fb','#fdf0e3','#f1ebf9','#e3f5f2'];
+  const gDone=g=>g.L.every(ln=>supDone(ln.id)>=ln.qty);
+  if(SUP.gi==null||SUP.gi>=groups.length){const f=groups.findIndex(g=>!gDone(g));SUP.gi=f<0?0:f;}
+  const N=groups.length, gi0=SUP.gi, g=groups[gi0];
+  h+=`<div class="pgr"><span class="pill">${L('مشوار','Trip')} ${gi0+1} ${L('من','of')} ${N}</span>${N>1?`<span class="dots" aria-hidden="true">${groups.map((x,i)=>`<i class="${i===gi0?'on':(gDone(x)?'dn':'')}"></i>`).join('')}</span>`:''}</div>`;
+  {
     const hr=SUP.hours[g.stid]||{}, late=deadlinePassed(k,hr.t);
     const kz=[...new Set(g.L.flatMap(l=>l.crushers||[]))];
-    let gq=0,gd=0;for(const ln of g.L){gq+=ln.qty;gd+=supDone(ln.id);}
-    const gst=gd>=gq?'good':(late?'bad':'warn');
-    const edT=Math.max(0,...g.L.map(ln=>ln.editedAt&&(!o.createdAt||ln.editedAt>o.createdAt+60e3)?ln.editedAt:(ln.addedAt&&o.createdAt&&ln.addedAt>o.createdAt+60e3?ln.addedAt:0)));
-    const tmCls=gd>=gq?'g':(late?'rd':(hr.t?'a':'g'));
-    const tmTxt=hr.t?`${L('لحد','until')} ${esc(t12(hr.t))}${late&&gd<gq?' · '+L('فات','passed'):''}`:L('24 ساعة','24 hours');
-    h+=`<div class="crow st-${gst}">
-      <div class="cr1"><bdi class="crn" data-notr>${esc(g.c)} — ${esc(g.st)}</bdi>${g.note?`<span class="crnt" data-notr>${esc(g.note)}</span>`:''}${edT?`<span class="ed">${L('اتعدّل','Edited')} ${esc(clock(edT))}</span>`:''}</div>
-      <div class="crtags"><span class="tm ${tmCls}">⏰ ${tmTxt}</span><span class="kzc">${KZI()} <span data-notr>${kz.length?esc(kz.join(L(' أو ',' or '))):''}</span>${kz.length?'':(isCem()?'أي مصنع':L('أي كسارة','any crusher'))}</span></div>`;
-    for(const ln of g.L){
-      const d=supDone(ln.id);
-      if(isCem()){h+=cemSupLine(ln,editable,trips);continue;}
-      h+=`<div class="mr"><span class="mq"><bdi data-notr>${esc(ln.mat)}</bdi> ${L('عدد','×')} ${trips(ln.qty)}</span>
-        <span class="mc"><span class="w">${L('نفّذت','done')}</span><button class="m" data-l="${ln.id}" data-d="-1" ${!editable||d<=0?'disabled':''} aria-label="-1">−</button><b class="n">${d}</b><button data-l="${ln.id}" data-d="1" ${!editable||d>=ln.qty?'disabled':''} aria-label="+1">+</button></span>${editable&&d>=ln.qty?`<span class="capn">✓ ${L('خلص المطلوب — لو فيه زيادة كلّم الإدارة تزوّد الأوردر','Order complete — if you did more, ask the office to raise the order')}</span>`:''}</div>`;
-    }
-    h+=`</div>`;
+    const tmTxt=hr.t?`${L('شغالة لحد','open until')} ${esc(t12(hr.t))}${late&&!gDone(g)?' · '+L('فات الميعاد','time passed'):''}`:L('شغالة 24 ساعة','open 24 hours');
+    h+=`<div class="one"><div><div class="oc" data-notr>${esc(g.c)}</div><div class="os" data-notr>${esc(g.st)}</div></div>${g.note?`<div class="onote" data-notr>${esc(g.note)}</div>`:''}`;
+    g.L.forEach((ln,ix)=>{
+      if(isCem()){h+=cemSupLine(ln,editable,trips);return;}
+      const d=supDone(ln.id),col=MC[ix%4],bg=MB[ix%4];
+      h+=`<div class="om" style="background:${bg}"><div class="omn" style="color:${col}"><bdi data-notr>${esc(ln.mat)}</bdi></div>
+        <div class="omq">${L('المطلوب','Ordered')} <b class="n">${ln.qty}</b> ${LANG==='ar'?(ln.qty>=3&&ln.qty<=10?'عربيات':'عربية'):'trucks'}</div>
+        <div class="omd">${L('وصل','Arrived')} <b class="n">${d}</b></div>
+        ${d>=ln.qty?`<div class="ofull">✓ ${L('خلص المطلوب','All done')}</div>`:`<button class="big" data-l="${ln.id}" data-d="1" ${!editable?'disabled':''}>+ ${L('وصلت عربية','A truck arrived')}</button>`}
+        ${d>0&&editable?`<button class="undo" data-l="${ln.id}" data-d="-1">${L('غلطت؟ شيل واحدة','Mistake? Remove one')}</button>`:''}</div>`;
+    });
+    h+=`<div class="oinfo">${tmTxt} · ${L('تحمّل من','load from')} <span data-notr>${kz.length?esc(kz.join(L(' أو ',' or '))):(isCem()?'أي مصنع':L('أي كسارة','any crusher'))}</span></div></div>`;
+    if(N>1)h+=`<div class="onav">${gi0>0?`<button class="sec" id="gprev">${L('→ اللي قبله','→ Back')}</button>`:''}${gi0<N-1?`<button id="gnext" class="${gDone(g)?'hl':''}">${L('المشوار اللي بعده ←','Next trip ←')}</button>`:''}</div>`;
   }
   h+=`<div class="sumline">${L('المطلوب','Ordered')} <b class="n">${tq}</b> · ${L('نفّذت','Done')} <b class="n">${td}</b>${td<tq?` · ${L('فاضل','Left')} <b class="n">${tq-td}</b>`:' ✅'}</div>`;
   h+=`<div class="saved" id="saved">${SUP.saving==='ok'?L('✓ اتحفظ','✓ Saved'):SUP.saving==='busy'?L('جاري الحفظ…','Saving…'):''}</div>`;
   if(!editable)h+=`<div class="note" style="text-align:center">${L('اليوم ده قفل، مينفعش تعدّل فيه.','This day is closed, it can\'t be edited.')}</div>`;
   $('#main').innerHTML=h;
-  $('#main').querySelectorAll('.mc button').forEach(b=>b.onclick=()=>bump(b.dataset.l,+b.dataset.d));
+  $('#main').querySelectorAll('.mc button,.one .big,.one .undo').forEach(b=>b.onclick=()=>bump(b.dataset.l,+b.dataset.d));
+  {const p=$('#gprev'),n=$('#gnext');if(p)p.onclick=()=>{SUP.gi--;renderSupplier();window.scrollTo(0,0);};if(n)n.onclick=()=>{SUP.gi++;renderSupplier();window.scrollTo(0,0);};}
   bindSupTrips();
   const ab=$('#ackbtn');if(ab)ab.onclick=async()=>{ab.disabled=true;ab.textContent=L('جاري…','…');const ok=await markExec({ackAt:Date.now(),seenAt:Date.now()});if(ok){beep();toast(L('تمام ✓ الإدارة عرفت إنك استلمت','OK ✓ the office knows you received it'));}else toast(L('محصلش — اتأكد من النت وجرّب تاني','Failed — check internet and try again'),1);renderSupplier();};
 }
