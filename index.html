@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261228221705">
+<meta name="dv" content="20261228225237">
 <meta name="theme-color" content="#0b5a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -312,6 +312,10 @@ html.dark .co .cgo{color:#0e1621}
 .pms-p{position:absolute;z-index:60;top:calc(100% + 4px);inset-inline-start:0;min-width:100%;width:max-content;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px 0}.pms-p[hidden]{display:none}
 .pms-i{display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;white-space:nowrap}.pms-i:hover{background:rgba(11,90,46,.07)}.pms-i.on{font-weight:700;color:var(--brand2)}.pms-c{width:18px;height:18px;border:1.5px solid var(--line);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}.pms-i.on .pms-c{background:var(--brand2);border-color:var(--brand2);color:#fff}
 
+.pzs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px;font-size:13px;color:var(--muted)}
+.pzs-ok{color:var(--good)}.pzs-er{color:var(--bad)}
+.pzs-b{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:8px;padding:5px 12px;font-weight:700}
+.pzs-l{border:1px solid var(--line);background:var(--panel);color:var(--ink,inherit);border-radius:8px;padding:5px 10px}
 .pln-note{background:#eef6f0;border:1px solid #cfe5d5;color:#0b5a2e;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px}
 .pln-c{padding:10px 14px}
 .pln-h{margin:6px 0 10px;font-size:16px;color:var(--brand)}
@@ -3538,12 +3542,96 @@ async function ledXlsx(S, title) { await loadLib(); const lg = await logoPng(fal
   const blob = await sheetsBlob([['كشف حساب', R, W]], new JSZip(), lg ? {data: lg.data, w: 150, h: 83} : null);
   shareFile(blob, title.replace(/[\\/:*?"<>|]+/g, ' ') + ' ' + S.from + ' ' + S.to + '.xlsx');
   const m = document.getElementById('shmodal'); if (m) m.style.zIndex = 9500; }
+// ===== حفظ على النت: نسخة متشفّرة من «الخطة والتوقع» و«صافي مكسب النقلات» — تتشاف من أي جهاز =====
+// Its own Firebase project «pioneer-finance» — NOT linked to «تشغيل بيونير» in any way. The dashboard signs in by itself
+// (an account made from the dashboard login; nothing to type, no password kept in Firebase's hands). The content is
+// encrypted with a key made from the dashboard login, so nobody who opens Firebase can read it. Changes no real figure.
+// If the internet is down, the device copy keeps working and goes up later.
+const PZS = (() => {
+  const API = 'AIzaSyCjwEoJ_YZpBD3xLHXVQdekprj2vu0IosU', PRJ = 'pioneer-finance-e88f9', EMAIL = 'board@pioneer-fin.local';
+  const KEYS = ['pz_netp_v1_sen', 'pz_netp_v1_cem', 'pz_netp_v1_all', 'pz_plan_v1_sen', 'pz_plan_v1_cem', 'pz_plan_v1_all'];
+  const ST = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+  const g = (k) => { try { return ST ? ST.getItem(k) : null; } catch (e) { return null; } };
+  const s = (k, v) => { try { if (ST) ST.setItem(k, v); } catch (e) {} };
+  const AT = (k) => 'pz_fin_at::' + k, PREV = (k) => 'pz_fin_prev::' + k, LAST = 'pz_fin_last';
+  let idTok = null, idExp = 0, ckey = null, kfor = null, state = 'wait', err = '';
+  const subs = new Set(); const emit = () => subs.forEach((f) => { try { f(); } catch (e) {} });
+  const setState = (x, e) => { state = x; err = e || ''; emit(); };
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+  const ub64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+  const cred = () => { let c = null; try { c = sessionStorage.getItem('pz_cred'); } catch (e) {} return c || g('pz_cred'); };
+  const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+  async function key() { const c = cred(); if (!c) throw new Error('no-login'); if (ckey && kfor === c) return ckey;
+    const base = await crypto.subtle.importKey('raw', te.encode(c), 'PBKDF2', false, ['deriveKey']);
+    ckey = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: te.encode('pz-fin-cloud-v1'), iterations: 150000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']); kfor = c; return ckey; }
+  async function encJ(txt) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await key(), te.encode(txt))); return {iv: b64(iv), d: b64(ct)}; }
+  async function decJ(iv, d) { return td.decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: ub64(iv)}, await key(), ub64(d))); }
+  // the cloud account's password is made from the dashboard login (never the login itself), so every device gets the same one
+  async function pass() { const c = cred(); if (!c) throw new Error('no-login'); return hex(await crypto.subtle.digest('SHA-256', te.encode('pz-fin-auth-v1\n' + c))).slice(0, 48); }
+  async function idt(path, body) { const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + path + '?key=' + API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const j = await r.json().catch(() => ({})); return {ok: r.ok, j, m: (j.error && j.error.message) || (r.ok ? '' : 'HTTP ' + r.status)}; }
+  async function tok() { if (idTok && Date.now() < idExp - 60000) return idTok;
+    const body = {email: EMAIL, password: await pass(), returnSecureToken: true};
+    let r = await idt('signInWithPassword', body);
+    if (!r.ok && /EMAIL_NOT_FOUND|INVALID_LOGIN_CREDENTIALS/.test(r.m)) {   // first time ever: make the account
+      const u = await idt('signUp', body);
+      if (u.ok) r = u; else if (/EMAIL_EXISTS/.test(u.m)) throw new Error('login-changed'); else throw new Error(u.m); }
+    if (!r.ok) throw new Error(r.m);
+    idTok = r.j.idToken; idExp = Date.now() + (+r.j.expiresIn || 3600) * 1000; return idTok; }
+  const url = (k) => `https://firestore.googleapis.com/v1/projects/${PRJ}/databases/(default)/documents/fin/${k.replace(/^pz_/, '')}`;
+  async function pushKey(k) { const v = g(k); if (v == null) return; let at = +(g(AT(k)) || 0); if (!at) { at = Date.now(); s(AT(k), String(at)); }
+    const e = await encJ(v); const t = await tok();
+    const r = await fetch(url(k) + '?updateMask.fieldPaths=iv&updateMask.fieldPaths=d&updateMask.fieldPaths=at&updateMask.fieldPaths=v', {method: 'PATCH', headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'},
+      body: JSON.stringify({fields: {iv: {stringValue: e.iv}, d: {stringValue: e.d}, at: {integerValue: String(at)}, v: {integerValue: '1'}}})});
+    if (r.status === 401) idTok = null;
+    if (!r.ok) throw new Error('save ' + r.status); s(LAST, String(Date.now())); }
+  // bring the newer copy each way: the cloud's newer copy replaces this device's (the old one is kept aside); this device's newer copy goes up
+  async function pull() { const t = await tok(); let changed = false;
+    await Promise.all(KEYS.map(async (k) => { const r = await fetch(url(k), {headers: {Authorization: 'Bearer ' + t}}); let rem = null;
+      if (r.ok) { const j = await r.json(); const f = j.fields || {}; if (f.iv && f.d) rem = {at: +((f.at && (f.at.integerValue || f.at.doubleValue)) || 0), iv: f.iv.stringValue, d: f.d.stringValue}; }
+      else if (r.status !== 404) { if (r.status === 401) idTok = null; throw new Error('read ' + r.status); }
+      const lat = +(g(AT(k)) || 0), lv = g(k);
+      if (rem && (rem.at > lat || lv == null)) { const txt = await decJ(rem.iv, rem.d); if (txt !== lv) { changed = true; if (lv != null && !lat) s(PREV(k), lv); } s(k, txt); s(AT(k), String(rem.at)); }
+      else if (lv != null && (!rem || lat > rem.at)) await pushKey(k); }));
+    s(LAST, String(Date.now())); return changed; }
+  let busy = null, lastRun = 0;
+  function sync(rerender) { if (!cred()) { setState('off'); return Promise.resolve(false); } if (busy) return busy;
+    lastRun = Date.now(); setState('wait');
+    busy = pull().then((ch) => { setState('ok'); if (ch && rerender) rerender(); return ch; }).catch((e) => { setState('err', e.message); return false; }).finally(() => { busy = null; }); return busy; }
+  const timers = {};
+  function saved(k) { s(AT(k), String(Date.now())); if (!cred()) return; clearTimeout(timers[k]); setState('wait');
+    timers[k] = setTimeout(() => { pushKey(k).then(() => setState('ok')).catch((e) => setState('err', e.message)); }, 1200); }
+  function backup() { const o = {app: 'pioneer-dashboard', kind: 'plan+netprofit settings', at: new Date().toISOString(), data: {}, older: {}};
+    KEYS.forEach((k) => { const v = g(k), p = g(PREV(k)); const j = (x) => { try { return JSON.parse(x); } catch (e) { return x; } };
+      if (v != null) o.data[k] = j(v); if (p != null) o.older[k] = j(p); });
+    return new Blob([JSON.stringify(o, null, 1)], {type: 'application/json'}); }
+  const hm = (ms) => { if (!ms) return ''; const d = new Date(+ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  // the little line on top of the two pages: state + backup
+  function bar(rerender) { const box = el('div', {class: 'pzs'});
+    const draw = () => { if (!box.isConnected && box._done) { subs.delete(draw); return; } box._done = 1;
+      const kids = [];
+      if (state === 'ok') kids.push(el('span', {class: 'pzs-ok'}, '☁️ ' + L(`متحفظة على النت ✓ ${hm(g(LAST))}`, `Saved online ✓ ${hm(g(LAST))}`)));
+      else if (state === 'wait') kids.push(el('span', {}, '⏳ ' + L('بحفظ على النت...', 'Syncing...')));
+      else if (state === 'off') kids.push(el('span', {}, '📱 ' + L('محفوظة على الجهاز ده بس', 'Saved on this device only')));
+      else kids.push(el('span', {class: 'pzs-er'}, '⚠️ ' + (err === 'login-changed' ? L('باسورد الداشبورد اتغيّر — النسخة اللي على النت محتاجة تتظبط', 'Dashboard password changed — the online copy needs fixing')
+        : L('ما اتحفظتش على النت دلوقتي (هتتحفظ أول ما النت يرجع)', 'Not saved online right now'))), el('button', {type: 'button', class: 'pzs-b', on: () => sync(rerender)}, L('جرّب تاني', 'Retry')));
+      kids.push(el('button', {type: 'button', class: 'pzs-l', on: () => { try { shareFile(backup(), 'نسخة احتياطية الخطة وصافي المكسب ' + isoD(new Date()) + '.json'); } catch (e) { alert(e.message); } }}, '💾 ' + L('نسخة احتياطية', 'Backup')));
+      box.replaceChildren(...kids); };
+    subs.add(draw); draw(); return box; }
+  return {sync, saved, bar, KEYS, since: () => Date.now() - lastRun};
+})();
+if (D.role === 'admin') { try { const rr = () => { if (/^#(plan|netp)\b/.test(location.hash)) route(); };
+  PZS.sync(rr);
+  // coming back to the page (another device may have changed something): bring the latest, at most every 20 seconds
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && PZS.since() > 20000) PZS.sync(rr); }); } catch (e) {} }
+
 
 // ===== الخطة والتوقع (plan & forecast) — what-if only: saved on this phone, never changes any real figure =====
 const PLN = (() => {
   const KEY = () => 'pz_plan_v1_' + (D.group || 'all');
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY()) || 'null'); } catch (e) { return null; } };
-  const save = (s) => { try { localStorage.setItem(KEY(), JSON.stringify(s)); } catch (e) {} };
+  const save = (s) => { try { localStorage.setItem(KEY(), JSON.stringify(s)); } catch (e) {} try { PZS.saved(KEY()); } catch (e) {} };  // + a copy online (sync.js)
   const CEMC = new Set((D.groups && D.groups.cust) || []);
   const isCem = (cu) => CEMC.has(cu);
   const baseU = (cu) => isCem(cu) ? 't' : 'm';
@@ -3592,7 +3680,7 @@ const PLN = (() => {
     const st = Object.assign({per: 'm', from: '', to: '', lines: [], oldPay: null, late: false}, load() || {});
     const store = () => save(st);
     const head = el('div'), act = el('div'), ed = el('div'), tot = el('div'), cash = el('div'), bl = el('div');
-    box.append(el('div', {class: 'pln-note'}, '🧭 ' + L('هنا بتجرّب بس: اكتب هتعمل إيه، وشوف هتكسب كام وفلوسك هتكفي ولا لأ. مفيش أي رقم حقيقي بيتغيّر.', 'What-if only — changes no real figure.')), head, act, ed, tot, cash, bl);
+    box.append(el('div', {class: 'pln-note'}, '🧭 ' + L('هنا بتجرّب بس: اكتب هتعمل إيه، وشوف هتكسب كام وفلوسك هتكفي ولا لأ. مفيش أي رقم حقيقي بيتغيّر.', 'What-if only — changes no real figure.')), PZS.bar(() => { if (/^#(plan|netp)\b/.test(location.hash)) route(); }), head, act, ed, tot, cash, bl);
     const per = () => { const [a, b] = range(st); const t = tISO(); return {a, b, aTo: b < t ? b : t, pa: a > t ? a : t}; };
 
     function drawHead() { const P = [['w', L('الأسبوع ده', 'This week')], ['m', L('الشهر ده', 'This month')], ['n', L('الشهر الجاي', 'Next month')], ['c', L('من … إلى …', 'Custom')]];
@@ -3811,7 +3899,7 @@ if (D.trips && D.role === 'admin') MODS.plan = {icon: '🧭', t: ['الخطة و
 const NPR = (() => {
   const KEY = () => 'pz_netp_v1_' + (D.group || 'all');
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY()) || 'null'); } catch (e) { return null; } };
-  const save = (s) => { try { localStorage.setItem(KEY(), JSON.stringify(s)); } catch (e) {} };
+  const save = (s) => { try { localStorage.setItem(KEY(), JSON.stringify(s)); } catch (e) {} try { PZS.saved(KEY()); } catch (e) {} };  // + a copy online (sync.js)
   const CEMC = new Set((D.groups && D.groups.cust) || []);
   const isCem = (cu) => CEMC.has(cu);
   const T = () => D.trips || [];
@@ -3869,7 +3957,7 @@ const NPR = (() => {
     const st = Object.assign({per: 'm', from: '', to: '', cu: '', su: '', tax: 14, taxB: 'gross', exp: 10, expS: 5, pct: 1, pctB: 'sIn', xs: [], tx: {}}, load() || {}); if (!st.tx || typeof st.tx !== 'object') st.tx = {}; if (st.expS == null) st.expS = 5; if (!Array.isArray(st.xs)) st.xs = [];
     const store = () => save(st);
     const head = el('div'), sumB = el('div'), grpB = el('div'), listB = el('div');
-    box.append(el('div', {class: 'pln-note'}, '💰 ' + L('هنا بتشوف صافي مكسب كل نقلة حقيقية بعد الضرايب والمصاريف. للعرض بس، مفيش أي رقم بيتغيّر.', 'Net profit of each real trip — view only.')), head, sumB, grpB, listB);
+    box.append(el('div', {class: 'pln-note'}, '💰 ' + L('هنا بتشوف صافي مكسب كل نقلة حقيقية بعد الضرايب والمصاريف. للعرض بس، مفيش أي رقم بيتغيّر.', 'Net profit of each real trip — view only.')), PZS.bar(() => { if (/^#(plan|netp)\b/.test(location.hash)) route(); }), head, sumB, grpB, listB);
     let R = [], setOpen = false, curSum = null, txBusy = false;
     const per = () => range(st);
     function drawHead() { const P = [['w', L('الأسبوع ده', 'This week')], ['m', L('الشهر ده', 'This month')], ['p', L('الشهر اللي فات', 'Last month')], ['y', L('السنة كلها', 'Whole year')], ['c', L('من … إلى …', 'Custom')]];
