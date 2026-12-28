@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261228200054">
+<meta name="dv" content="20261228221705">
 <meta name="theme-color" content="#0b5a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -358,6 +358,7 @@ html.dark .co .cgo{color:#0e1621}
 .npr-tb td,.npr-tb th{padding:6px 7px;font-size:13px}
 .npr-tb .npr-s{display:block;color:var(--muted);font-size:11.5px;line-height:1.3}
 .npr-tb .npr-v{direction:ltr;display:inline-block}
+.npr-x{border:1.5px solid var(--line,#dfe9e2);border-radius:12px;padding:8px;margin:8px 0;background:rgba(11,90,46,.04)}
 </style>
 </head>
 <body>
@@ -3555,7 +3556,9 @@ const PLN = (() => {
   const tISO = () => isoD(today);
   const nDays = (a, b) => Math.round((dI(b) - dI(a)) / 864e5) + 1;
   const r0 = (x) => Math.round(+x || 0);
-  const FQ = (x) => (Math.round((+x || 0) * 10) / 10).toLocaleString('en-US');
+  const F = (v) => F2(v);  // exact figures with piasters (he wants no rounding)
+  const PX = (x) => x ? (+x).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 4}) : '—';
+  const FQ = (x) => (+x || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   function range(st) { const t = tISO(), y = today.getFullYear(), m = today.getMonth();
     if (st.per === 'w') { const a = ad(t, -((today.getDay() + 1) % 7)); return [a, ad(a, 6)]; }
     if (st.per === 'n') return [isoD(new Date(y, m + 1, 1)), isoD(new Date(y, m + 2, 0))];
@@ -3569,10 +3572,10 @@ const PLN = (() => {
   const lastTrip = (f) => { let b = null; T().forEach((r) => { if (r.q && f(r) && (!b || r.d > b.d)) b = r; }); return b; };
   const tripSize = (cu, st) => { let rs = recent(150).filter((r) => r.cu === cu && r.st === st); if (!rs.length) rs = recent(150).filter((r) => r.cu === cu); return rs.length ? sum(rs, (r) => r.q) / rs.length : (isCem(cu) ? 40 : 38); };
   function fill(l, force) { const t1 = lastTrip((r) => r.cu === l.cu && r.st === l.st) || lastTrip((r) => r.cu === l.cu);
-    if (t1 && (force || !l.sp)) l.sp = Math.round(t1.p * 100) / 100;
+    if (t1 && (force || !l.sp)) l.sp = Math.round(t1.p * 10000) / 10000;
     if (t1 && !l.su) l.su = t1.su;
     const t2 = lastTrip((r) => r.su === l.su && r.st === l.st && full(r)) || lastTrip((r) => r.su === l.su && full(r)) || lastTrip((r) => r.su === l.su);
-    if (t2 && (force || !l.pp)) l.pp = Math.round(cost(t2) / t2.q * 100) / 100; }
+    if (t2 && (force || !l.pp)) l.pp = Math.round(cost(t2) / t2.q * 10000) / 10000; }
   const lineQ = (l) => { const u = l.u === 'n' ? baseU(l.cu) : l.u; const ts = tripSize(l.cu, l.st); return {u, q: l.u === 'n' ? (+l.q || 0) * ts : (+l.q || 0), trips: l.u === 'n' ? (+l.q || 0) : (+l.q || 0) / ts}; };
 
   function actual(a, b) { const rs = T().filter((r) => r.d >= a && r.d <= b && r.q); const byU = {};
@@ -3608,7 +3611,7 @@ const PLN = (() => {
         const sta = sel(l.cu ? stations(l.cu) : [], l.st, L('المحطة', 'Station'), (v) => { l.st = v; l.su = ''; fill(l, true); store(); drawEd(); calc(); });
         const dl = 'plnsu' + i; const su = el('input', {type: 'text', value: l.su || '', placeholder: L('المورد', 'Supplier'), list: dl});
         const dlist = el('datalist', {id: dl}, (l.cu ? sups(l.cu, l.st) : []).map((x) => el('option', {value: x})));
-        su.addEventListener('change', () => { l.su = su.value.trim(); const t2 = lastTrip((r) => r.su === l.su && r.st === l.st && full(r)) || lastTrip((r) => r.su === l.su && full(r)) || lastTrip((r) => r.su === l.su); if (t2) { l.pp = Math.round(cost(t2) / t2.q * 100) / 100; pp.value = l.pp; } store(); calc(); });
+        su.addEventListener('change', () => { l.su = su.value.trim(); const t2 = lastTrip((r) => r.su === l.su && r.st === l.st && full(r)) || lastTrip((r) => r.su === l.su && full(r)) || lastTrip((r) => r.su === l.su); if (t2) { l.pp = Math.round(cost(t2) / t2.q * 10000) / 10000; pp.value = l.pp; } store(); calc(); });
         const units = isCem(l.cu) ? ['t', 'n'] : ['m', 't', 'n'];
         const u = el('select', {'aria-label': L('الوحدة', 'Unit')}, units.map((k) => el('option', {value: k}, UN[k]()))); u.value = l.u; u.addEventListener('change', () => { l.u = u.value; store(); calc(); });
         const num = (val, lab) => { const n = el('input', {type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: val || '', 'aria-label': lab}); return n; };
@@ -3617,7 +3620,7 @@ const PLN = (() => {
         const del = el('button', {type: 'button', class: 'pln-x', 'aria-label': L('امسح السطر', 'Remove line'), on: () => { st.lines.splice(i, 1); store(); drawEd(); calc(); }}, '✕');
         box2.append(el('div', {class: 'pln-lh'}, el('b', {}, L(`سطر ${i + 1}`, `Line ${i + 1}`)), del), el('div', {class: 'pln-r'}, cu, sta),
           el('div', {class: 'pln-r'}, el('label', {}, L('هبعت', 'Qty'), q), u, el('label', {}, L('من', 'from')), su, dlist),
-          el('details', {class: 'pln-pr'}, el('summary', {}, L(`الأسعار: بيع ${l.sp || '—'} · شراء ${l.pp || '—'} (دوس تغيّر)`, 'Prices (tap to change)')), el('div', {class: 'pln-r'}, el('label', {}, L('بيع', 'Sell'), sp), el('label', {}, L('شراء', 'Buy'), pp))),
+          el('details', {class: 'pln-pr'}, el('summary', {}, L(`الأسعار: بيع ${PX(l.sp)} · شراء ${PX(l.pp)} (دوس تغيّر)`, 'Prices (tap to change)')), el('div', {class: 'pln-r'}, el('label', {}, L('بيع', 'Sell'), sp), el('label', {}, L('شراء', 'Buy'), pp))),
           el('div', {class: 'pln-mut pln-res', 'data-i': i}));
         return box2; });
       const add = el('button', {type: 'button', class: 'pln-add', on: () => { const c0 = cl[0] || ''; const l = {cu: c0, st: stations(c0)[0] || '', su: '', u: isCem(c0) ? 't' : 'm', q: 0, sp: 0, pp: 0}; fill(l, true); st.lines.push(l); store(); drawEd(); calc(); }}, '➕ ' + L('زوّد سطر (عميل ومحطة ومورد)', 'Add a line'));
@@ -3656,7 +3659,7 @@ const PLN = (() => {
       coll.forEach((r) => addE(r.due, r.remaining)); if (st.late) addE(pa, lateT); fx.forEach((f) => addE(f.d, -f.a)); addE(pa, -fxLate);
       let run = cash0, low = cash0, lowD = pa; for (let k = 0; k < nd; k++) { const d = ad(pa, k); run += (ev.get(d) || 0) - oldPay / nd - pC / nd; if (run < low) { low = run; lowD = d; } }
       const end = run;
-      const oi = el('input', {type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: Math.round(oldPay), 'aria-label': L('هتدفع من القديم', 'Old payables to pay')});
+      const oi = el('input', {type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: Math.round(oldPay * 100) / 100, 'aria-label': L('هتدفع من القديم', 'Old payables to pay')});
       oi.addEventListener('change', () => { st.oldPay = Math.max(0, +oi.value || 0); store(); calc(); });
       const lt = el('input', {type: 'checkbox'}); lt.checked = !!st.late; lt.addEventListener('change', () => { st.late = lt.checked; store(); calc(); });
       const perTrip = pTrips > 0 ? pC / pTrips : 0; const room = perTrip > 0 ? Math.floor(Math.max(0, low) / perTrip) : 0; const need = perTrip > 0 && low < 0 ? Math.ceil(-low / perTrip) : 0;
@@ -3692,13 +3695,13 @@ const PLN = (() => {
         rows: [[L('بعت (اللي حصل)', 'Sold (actual)'), F(M.aS), uu(M.A.byU)], [L('اشتريت (اللي حصل)', 'Bought (actual)'), F(M.aC), ''], [L('كسبت (اللي حصل)', 'Gross (actual)'), F(M.aS - M.aC), ''],
           [L('هتبيع بـ (الفترة كلها)', 'Sales (period)'), F(M.aS + M.pS), uu(M.U)], [L('هيكلفك (الفترة كلها)', 'Cost (period)'), F(M.aC + M.pC), ''], [L('هتكسب (الفترة كلها)', 'Gross (period)'), F(M.aS + M.pS - M.aC - M.pC), ''],
           [L(`هيفضل معاك يوم ${FD(M.b)}`, `Left on ${FD(M.b)}`), F(M.end), M.low >= 0 ? L('فلوسك تكفي', 'Covers') : L(`ناقص ${F(-M.low)} يوم ${FD(M.lowD)}`, `Short ${F(-M.low)}`)]],
-        raw: [], cls: [], grp: L('الملخص', 'Summary')}); S[0].raw = S[0].rows.map((r, k) => [r[0], Math.round([M.aS, M.aC, M.aS - M.aC, M.aS + M.pS, M.aC + M.pC, M.aS + M.pS - M.aC - M.pC, M.end][k] || 0), r[2]]); S[0].cls = S[0].rows.map(() => '');
+        raw: [], cls: [], grp: L('الملخص', 'Summary')}); S[0].raw = S[0].rows.map((r, k) => [r[0], ([M.aS, M.aC, M.aS - M.aC, M.aS + M.pS, M.aC + M.pC, M.aS + M.pS - M.aC - M.pC, M.end][k] || 0), r[2]]); S[0].cls = S[0].rows.map(() => '');
       const per1 = (o) => o.q ? (o.v / o.q) : 0;
-      if (M.A.cust.length) S.push(T(L('اللي حصل — البيع على العملاء', 'Actual — sales by customer'), [L('العميل', 'Customer'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.cust.map((o) => [o.n, Math.round(o.q * 10) / 10, o.v, Math.round(per1(o) * 100) / 100]), L('اللي حصل', 'Actual')));
-      if (M.A.sup.length) S.push(T(L('اللي حصل — النقل والموردين', 'Actual — transport & suppliers'), [L('المورد', 'Supplier'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.sup.map((o) => [o.n, Math.round(o.q * 10) / 10, o.v, Math.round(per1(o) * 100) / 100]), L('اللي حصل', 'Actual')));
-      if (M.A.kas.length) S.push(T(L('اللي حصل — الكسارات', 'Actual — crushers'), [L('الكسارة', 'Crusher'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.kas.map((o) => [o.n, Math.round(o.q * 10) / 10, o.v, Math.round(per1(o) * 100) / 100]), L('اللي حصل', 'Actual')));
+      if (M.A.cust.length) S.push(T(L('اللي حصل — البيع على العملاء', 'Actual — sales by customer'), [L('العميل', 'Customer'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.cust.map((o) => [o.n, Math.round(o.q * 100) / 100, o.v, Math.round(per1(o) * 10000) / 10000]), L('اللي حصل', 'Actual')));
+      if (M.A.sup.length) S.push(T(L('اللي حصل — النقل والموردين', 'Actual — transport & suppliers'), [L('المورد', 'Supplier'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.sup.map((o) => [o.n, Math.round(o.q * 100) / 100, o.v, Math.round(per1(o) * 10000) / 10000]), L('اللي حصل', 'Actual')));
+      if (M.A.kas.length) S.push(T(L('اللي حصل — الكسارات', 'Actual — crushers'), [L('الكسارة', 'Crusher'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.kas.map((o) => [o.n, Math.round(o.q * 100) / 100, o.v, Math.round(per1(o) * 10000) / 10000]), L('اللي حصل', 'Actual')));
       if (M.lines.length) S.push(T(L('الخطة — هتعمل إيه', 'Plan'), [L('العميل', 'Customer'), L('المحطة', 'Station'), L('المورد', 'Supplier'), L('الكمية', 'Qty'), L('الوحدة', 'Unit'), L('سعر البيع', 'Sale price'), L('سعر الشراء', 'Buy price'), L('هتبيع', 'Sales'), L('هتكلفك', 'Cost'), L('المكسب', 'Gross')], [0, 0, 0, 1, 0, 1, 1, 1, 1, 1],
-        M.lines.map((o) => [o.l.cu, o.l.st, o.l.su || '', Math.round(o.x.q * 10) / 10, UN[o.x.u]() + (o.l.u === 'n' ? L(` (${o.l.q} نقلة)`, ` (${o.l.q} trips)`) : ''), +o.l.sp || 0, +o.l.pp || 0, o.s, o.c, o.s - o.c]), L('الخطة', 'Plan')));
+        M.lines.map((o) => [o.l.cu, o.l.st, o.l.su || '', Math.round(o.x.q * 100) / 100, UN[o.x.u]() + (o.l.u === 'n' ? L(` (${o.l.q} نقلة)`, ` (${o.l.q} trips)`) : ''), +o.l.sp || 0, +o.l.pp || 0, o.s, o.c, o.s - o.c]), L('الخطة', 'Plan')));
       S.push(T(L('فلوسك هتكفي؟', 'Will cash cover it?'), [L('البند', 'Item'), L('المبلغ', 'Amount')], [0, 1], [[L('معاك دلوقتي (البنوك والخزنة)', 'Banks & cash now'), M.cash0], [L('تحصيلات ميعادها في الفترة', 'Collections due'), M.collT]].concat(M.late ? [[L('تحصيلات متأخرة (محسوبة)', 'Overdue counted'), M.lateT]] : []).concat([[L('مصروفات ثابتة', 'Fixed expenses'), M.fxT ? -M.fxT : 0], [L('هتدفع للموردين من القديم', 'Old payables'), M.oldPay ? -M.oldPay : 0], [L('تمن الشغل الجاي', 'Plan cost'), M.pC ? -M.pC : 0], [L(`هيفضل معاك يوم ${FD(M.b)}`, `Left on ${FD(M.b)}`), M.end], [L(`أقل رقم (يوم ${FD(M.lowD)})`, `Lowest (${FD(M.lowD)})`), M.low]]), L('الفلوس', 'Cash')));
       if (M.ours && M.ours.length) S.push(T(L('لينا عند', 'Owed to us'), [L('الاسم', 'Name'), L('المبلغ', 'Amount')], [0, 1], M.ours.map((o) => [o.n + (o.tag ? ' (' + o.tag + ')' : ''), o.v]), L('لينا وعلينا', 'Balances')));
       if (M.theirs && M.theirs.length) S.push(T(L('علينا لـ', 'We owe'), [L('الاسم', 'Name'), L('المبلغ', 'Amount')], [0, 1], M.theirs.map((o) => [o.n + (o.tag ? ' (' + o.tag + ')' : ''), o.v]), L('لينا وعلينا', 'Balances')));
@@ -3715,7 +3718,7 @@ const PLN = (() => {
       document.body.append(mnu); setTimeout(() => document.addEventListener('click', () => mnu.remove(), {once: true}), 0); }
     // ---- presentation copy: company paper, no dashboard marks (what we did + what we propose) ----
     function pres() { const w = window.open('', '_blank'); if (!w) throw new Error(L('افتح النوافذ المنبثقة', 'allow pop-ups'));
-      const X = (s) => xesc(String(s == null ? '' : s)); const N = (v) => F(Math.round(v || 0)); const PR = (v) => iso((Math.round((v || 0) * 100) / 100).toLocaleString('en-US'));
+      const X = (s) => xesc(String(s == null ? '' : s)); const N = (v) => F2(v || 0); const PR = (v) => iso((Math.round((v || 0) * 10000) / 10000).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 4}));
       const g = D.group; const nm = (n) => (g === 'cem' || g === 'sen') ? String(n || '').replace(/\s*\((أسمنت|سن)\)\s*$/, '') : String(n || '');
       const what = g === 'cem' ? 'الأسمنت' : g === 'sen' ? 'السن والرمل' : 'مواد البناء';
       const QU = (q, u) => FQ(q) + ' ' + UN[u]();
@@ -3831,14 +3834,27 @@ const NPR = (() => {
   let kpIdx = null;
   const kpFor = (r) => { if (!kpIdx) { kpIdx = new Map(); T().filter((x) => (x.ka || 0) > 0 && x.kp).sort((a, b) => a.d < b.d ? -1 : 1).forEach((x) => { kpIdx.set('ks|' + x.kz + '|' + x.st, x.kp); kpIdx.set('k|' + x.kz, x.kp); kpIdx.set('s|' + x.st, x.kp); kpIdx.set('a', x.kp); }); }
     return (r.kz && (kpIdx.get('ks|' + r.kz + '|' + r.st) || kpIdx.get('k|' + r.kz))) || kpIdx.get('s|' + r.st) || kpIdx.get('a') || 0; };
+  // extra expenses he adds himself: an amount (per ton/m³ or per trip) or a percentage of a chosen figure
+  const XB = {sIn: ['البيع شامل', 'sale incl.'], sEx: ['البيع من غير ضريبة', 'sale ex VAT'], pIn: ['الشراء شامل', 'purchase incl.'], pEx: ['الشراء من غير ضريبة', 'purchase ex VAT'], gross: ['المكسب', 'profit'], aft: ['المكسب بعد الضرايب', 'profit after tax']};
+  const XBT = ['gross', 'sIn', 'sEx', 'pIn', 'pEx'];  // what the tax can be worked out on (not «after tax» — that would be circular)
+  const bName = (b) => L((XB[b] || XB.gross)[0], (XB[b] || XB.gross)[1]);
+  const XA = {u: ['على كل طن/متر', 'per ton/m³'], t: ['على كل نقلة', 'per trip']};
+  const xName = (e) => (e.n || '').trim() || L('مصروف زيادة', 'Extra expense');
+  const xDesc = (e) => e.k === 'p' ? L(`${+e.v || 0}% من ${(XB[e.b] || XB.sIn)[0]}`, `${+e.v || 0}% of ${(XB[e.b] || XB.sIn)[1]}`) : L(`${+e.v || 0} جنيه ${(XA[e.b] || XA.u)[0]}`, `${+e.v || 0} EGP ${(XA[e.b] || XA.u)[1]}`);
+  const tKey = (r) => [r.d, r.bon || '', r.cu, r.st || '', r.q].join('|');  // one trip
   function calc(r, o) {
     const q = r.q || 0, u = uOf(r); const sEx = r.p ? q * r.p : (r.a || 0), sVat = (r.v || 0) > 0 ? sEx * VAT : 0, sIn = sEx + sVat;  // sale = quantity × the customer's price (as he works it), VAT 14% when the customer is invoiced with VAT
     const miss = r.tt === 'Carrier' && !(r.ka > 0) && !isCem(r.cu) && r.kz !== 'توريد كامل'; const kEst = miss ? q * kpFor(r) : 0;
     const tr = r.ta || 0, ka = (r.ka || 0) + kEst; const pEx = tr + ka;
     const pVat = isCem(r.cu) ? (r.tt === 'Carrier' ? ka : pEx) * VAT : 0; const pIn = pEx + pVat;
-    const gross = sEx - pEx; const tax = gross > 0 ? gross * (+o.tax || 0) / 100 : 0;  // prices shown incl. VAT, the trip worked out without VAT, then tax % of that profit
-    const tons = u === 't' ? q : (o.expU === 't' ? q * (+o.mt || 0) : q); const e10 = tons * (+o.exp || 0); const e1 = sIn * (+o.pct || 0) / 100; const exp = e10 + e1;
-    return {r, q, u, sEx, sVat, sIn, pEx, pVat, pIn, gross, tax, e10, e1, exp, net: gross - tax - exp, miss, kEst};
+    const gross = sEx - pEx;  // prices shown incl. VAT, the trip worked out without VAT
+    const base = {sIn, sEx, pIn, pEx, gross: Math.max(gross, 0)}; const tax = (base[o.taxB] != null ? base[o.taxB] : base.gross) * (+o.tax || 0) / 100; base.aft = Math.max(gross - tax, 0);
+    const e10 = q * (u === 't' ? (+o.exp || 0) : (+o.expS || 0)); const e1 = (base[o.pctB] != null ? base[o.pctB] : sIn) * (+o.pct || 0) / 100;
+    const xs = (o.xs || []).map((e) => { const v = +e.v || 0; if (!v) return 0; if (e.k === 'p') return (base[e.b] || 0) * v / 100; return e.b === 't' ? v : q * v; });
+    const ex = xs.reduce((a, b) => a + b, 0);
+    const tl = (o.tx && o.tx[tKey(r)]) || []; const ts = tl.map((e) => { const v = +e.v || 0; if (!v) return 0; if (e.k === 'p') return (base[e.b] || 0) * v / 100; return e.b === 'u' ? q * v : v; });
+    const et = ts.reduce((a, b) => a + b, 0); const exp = e10 + e1 + ex + et;
+    return {r, q, u, sEx, sVat, sIn, pEx, pVat, pIn, gross, tax, e10, e1, xs, ex, tl, ts, et, exp, net: gross - tax - exp, miss, kEst};
   }
   // station without the customer's name in front: «بيتر مكس ( العاصمة )» → «العاصمة»
   const stShort = (r) => { const st = String(r.st || ''); const base = String(r.cu || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); let x = base && st.startsWith(base) ? st.slice(base.length) : st;
@@ -3850,11 +3866,11 @@ const NPR = (() => {
   const qTxt = (o) => Object.keys(o).map((u) => FQ(o[u]) + ' ' + UN[u]()).join(' + ') || '—';
 
   function view(box) {
-    const st = Object.assign({per: 'm', from: '', to: '', cu: '', su: '', tax: 14, exp: 10, pct: 1, expU: 'm', mt: 1.5}, load() || {});
+    const st = Object.assign({per: 'm', from: '', to: '', cu: '', su: '', tax: 14, taxB: 'gross', exp: 10, expS: 5, pct: 1, pctB: 'sIn', xs: [], tx: {}}, load() || {}); if (!st.tx || typeof st.tx !== 'object') st.tx = {}; if (st.expS == null) st.expS = 5; if (!Array.isArray(st.xs)) st.xs = [];
     const store = () => save(st);
     const head = el('div'), sumB = el('div'), grpB = el('div'), listB = el('div');
     box.append(el('div', {class: 'pln-note'}, '💰 ' + L('هنا بتشوف صافي مكسب كل نقلة حقيقية بعد الضرايب والمصاريف. للعرض بس، مفيش أي رقم بيتغيّر.', 'Net profit of each real trip — view only.')), head, sumB, grpB, listB);
-    let R = [];
+    let R = [], setOpen = false, curSum = null, txBusy = false;
     const per = () => range(st);
     function drawHead() { const P = [['w', L('الأسبوع ده', 'This week')], ['m', L('الشهر ده', 'This month')], ['p', L('الشهر اللي فات', 'Last month')], ['y', L('السنة كلها', 'Whole year')], ['c', L('من … إلى …', 'Custom')]];
       const chips = el('div', {class: 'pln-chips'}, P.map(([k, t]) => el('button', {type: 'button', class: 'pln-chip' + (st.per === k ? ' on' : ''), 'aria-pressed': st.per === k ? 'true' : 'false', on: () => { st.per = k; store(); drawHead(); calcAll(); }}, t)));
@@ -3868,14 +3884,30 @@ const NPR = (() => {
         sel(uniq(inP.map((r) => r.su).filter(Boolean)).sort(), st.su, L('كل الموردين', 'All suppliers'), (v) => { st.su = v; store(); calcAll(); })));
       const num = (val, w, on) => { const n = el('input', {type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: val, style: `width:${w}px`}); n.addEventListener('input', () => { on(n.value === '' ? 0 : +n.value); store(); calcAll(); }); return n; };
       const hasStone = !inP.length || inP.some((r) => !isCem(r.cu));
-      const uSel = el('select', {}, el('option', {value: 'm'}, L('على المتر في السن', 'per m³ (stone)')), el('option', {value: 't'}, L('على الطن (السن يتحوّل لطن)', 'per ton (stone converted)'))); uSel.value = st.expU; uSel.addEventListener('change', () => { st.expU = uSel.value; store(); drawHead(); calcAll(); });
-      const set = el('details', {class: 'pln-pr'}, el('summary', {}, L(`⚙️ الحسبة: ${st.tax}% ضرايب من المكسب + ${st.exp} جنيه مصاريف ${hasStone && st.expU === 'm' ? 'على المتر/الطن' : 'على الطن'} + ${st.pct}% من البيع شامل (دوس تغيّر)`, 'Settings')),
-        el('div', {class: 'pln-r'}, el('label', {}, L('ضرايب من المكسب %', 'Tax on profit %'), num(st.tax, 70, (v) => { st.tax = v; })), el('label', {}, L('مصاريف (جنيه)', 'Expenses (EGP)'), num(st.exp, 70, (v) => { st.exp = v; })), el('label', {}, L('مصاريف % من البيع شامل', 'Expenses % of sale incl.'), num(st.pct, 70, (v) => { st.pct = v; }))),
-        hasStone ? el('div', {class: 'pln-r'}, uSel, st.expU === 't' ? el('label', {}, L('المتر = ', '1 m³ = '), num(st.mt, 70, (v) => { st.mt = v; }), L(' طن', ' t')) : '') : '');
+      const hasCem = !inP.length || inP.some((r) => isCem(r.cu));
+      const expTxt = [hasCem ? `${st.exp} جنيه على طن الأسمنت` : '', hasStone ? `${st.expS} جنيه على متر السن` : ''].filter(Boolean).join(' و');
+      const xTxt = st.xs.filter((e) => +e.v).map((e) => `${xName(e)} ${xDesc(e)}`).join(' + ');
+      const xRows = st.xs.map((e, k) => { const nm = el('input', {type: 'text', value: e.n || '', placeholder: L('اسم المصروف', 'Name'), style: 'width:120px'}); nm.addEventListener('input', () => { e.n = nm.value; store(); calcAll(); });
+        const kd = el('select', {}, el('option', {value: 'a'}, L('مبلغ', 'Amount')), el('option', {value: 'p'}, L('نسبة %', 'Percent'))); kd.value = e.k === 'p' ? 'p' : 'a';
+        kd.addEventListener('change', () => { e.k = kd.value; e.b = e.k === 'p' ? 'sIn' : 'u'; store(); drawHead(); calcAll(); });
+        const bs = el('select', {}); Object.entries(e.k === 'p' ? XB : XA).forEach(([v, t]) => bs.append(el('option', {value: v}, (e.k === 'p' ? L('من ', 'of ') : '') + L(t[0], t[1])))); bs.value = e.b || (e.k === 'p' ? 'sIn' : 'u');
+        bs.addEventListener('change', () => { e.b = bs.value; store(); calcAll(); });
+        return el('div', {class: 'pln-r npr-x'}, nm, kd, num(e.v || '', 80, (v) => { e.v = v; }), bs, el('button', {type: 'button', class: 'pln-x', 'aria-label': L('شيل المصروف', 'Remove'), on: () => { st.xs.splice(k, 1); store(); drawHead(); calcAll(); }}, '✕')); });
+      const xAdd = el('button', {type: 'button', class: 'pln-add', on: () => { st.xs.push({n: '', k: 'a', v: '', b: 'u'}); store(); setOpen = true; drawHead(); }}, '➕ ' + L('مصروف زيادة', 'Extra expense'));
+      function bSel(keys, val, on) { const b = el('select', {}); keys.forEach((k) => b.append(el('option', {value: k}, L('من ', 'of ') + bName(k)))); b.value = val; b.addEventListener('change', () => { on(b.value); store(); calcAll(); }); return b; }
+      const sumTxt = () => { const xt = st.xs.filter((e) => +e.v).map((e) => `${xName(e)} ${xDesc(e)}`).join(' + '); const et = [hasCem ? `${st.exp} جنيه على طن الأسمنت` : '', hasStone ? `${st.expS} جنيه على متر السن` : ''].filter(Boolean).join(' و');
+        return L(`⚙️ الحسبة: ${st.tax}% ضرايب من ${bName(st.taxB)} + مصاريف ${et} + ${st.pct}% من ${bName(st.pctB)}${xt ? ' + ' + xt : ''} (دوس تغيّر)`, 'Settings'); };
+      const sm = el('summary', {}, sumTxt()); curSum = () => { sm.textContent = sumTxt(); };
+      const set = el('details', {class: 'pln-pr'}, sm,
+        el('div', {class: 'pln-r npr-x'}, el('label', {}, L('ضرايب %', 'Tax %'), num(st.tax, 70, (v) => { st.tax = v; })), bSel(XBT, st.taxB, (v) => { st.taxB = v; })),
+        el('div', {class: 'pln-r npr-x'}, el('label', {}, L('مصاريف %', 'Expenses %'), num(st.pct, 70, (v) => { st.pct = v; })), bSel(Object.keys(XB), st.pctB, (v) => { st.pctB = v; })),
+        el('div', {class: 'pln-r'}, hasCem ? el('label', {}, L('مصاريف الأسمنت (جنيه للطن)', 'Cement expenses (EGP/t)'), num(st.exp, 70, (v) => { st.exp = v; })) : '', hasStone ? el('label', {}, L('مصاريف السن (جنيه للمتر)', 'Stone expenses (EGP/m³)'), num(st.expS, 70, (v) => { st.expS = v; })) : ''),
+        ...xRows, xAdd);
+      if (setOpen) set.open = true; set.addEventListener('toggle', () => { setOpen = set.open; });
       kids.push(set, el('div', {class: 'pln-mut'}, L(`الفترة من ${FD(a)} إلى ${FD(b)}`, `Period ${FD(a)} → ${FD(b)}`)));
       head.replaceChildren(el('div', {class: 'board pln-c'}, ...kids)); }
 
-    function calcAll() { const [a, b] = per();
+    function calcAll() { if (curSum) curSum(); const [a, b] = per();
       R = T().filter((r) => r.d >= a && r.d <= b && r.q && (!st.cu || r.cu === st.cu) && (!st.su || r.su === st.su)).map((r) => calc(r, st))
         .sort((x, y) => x.r.d === y.r.d ? (String(y.r.bon || '') < String(x.r.bon || '') ? -1 : 1) : (x.r.d < y.r.d ? 1 : -1));
       drawSum(); drawGrp(); drawList(); }
@@ -3898,7 +3930,17 @@ const NPR = (() => {
       grpB.replaceChildren(el('div', {class: 'board pln-c'}, el('h3', {class: 'pln-h'}, L('مين كسّبك أكتر؟', 'Who earned you most?')),
         el('details', {class: 'pln-det'}, el('summary', {}, L('حسب العميل', 'By customer')), grpTable((x) => x.r.cu)),
         el('details', {class: 'pln-det'}, el('summary', {}, L('حسب المورد', 'By supplier')), grpTable((x) => from(x.r))))); }
-    function showTrip(x) { const r = x.r; document.querySelectorAll('#nprmodal').forEach((n) => n.remove());
+    // a cost on ONE trip only (e.g. a fine or an extra trip expense) — added from the trip's box
+    function tripX(x) { const k = tKey(x.r); const list = st.tx[k] || [];
+      const refresh = () => { if (txBusy) return; txBusy = true; try { if (!list.length) delete st.tx[k]; else st.tx[k] = list; store(); calcAll(); const y = R.find((z) => tKey(z.r) === k); if (y) showTrip(y); } finally { txBusy = false; } };
+      const rowsX = list.map((e, i) => { const nm = el('input', {type: 'text', value: e.n || '', placeholder: L('اسم المصروف', 'Name'), style: 'width:120px'}); nm.addEventListener('change', () => { e.n = nm.value; refresh(); });
+        const kd = el('select', {}, el('option', {value: 'a'}, L('مبلغ', 'Amount')), el('option', {value: 'p'}, L('نسبة %', 'Percent'))); kd.value = e.k === 'p' ? 'p' : 'a'; kd.addEventListener('change', () => { e.k = kd.value; e.b = e.k === 'p' ? 'sIn' : 't'; refresh(); });
+        const v = el('input', {type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: e.v || '', style: 'width:90px'}); v.addEventListener('change', () => { e.v = v.value === '' ? 0 : +v.value; refresh(); });
+        const bs = el('select', {}); Object.entries(e.k === 'p' ? XB : {t: ['على النقلة دي كلها', 'whole trip'], u: ['على كل طن/متر', 'per ton/m³']}).forEach(([vv, t]) => bs.append(el('option', {value: vv}, (e.k === 'p' ? L('من ', 'of ') : '') + L(t[0], t[1])))); bs.value = e.b || (e.k === 'p' ? 'sIn' : 't'); bs.addEventListener('change', () => { e.b = bs.value; refresh(); });
+        return el('div', {class: 'pln-r npr-x'}, nm, kd, v, bs, el('button', {type: 'button', class: 'pln-x', 'aria-label': L('شيل المصروف', 'Remove'), on: () => { list.splice(i, 1); refresh(); }}, '✕')); });
+      const dd = el('details', {class: 'pln-pr'}, el('summary', {}, '📌 ' + L('مصروف على النقلة دي بس', 'Cost on this trip only') + (list.length ? ` (${list.length})` : '')),
+        ...rowsX, el('button', {type: 'button', class: 'pln-add', on: () => { list.push({n: '', k: 'a', v: '', b: 't'}); st.tx[k] = list; store(); const y = R.find((z) => tKey(z.r) === k); if (y) showTrip(y); }}, '➕ ' + L('زوّد مصروف على النقلة دي', 'Add a cost to this trip'))); dd.open = list.length > 0; return dd; }
+    function showTrip(x) { const r = x.r; document.querySelectorAll('#nprmodal').forEach((n) => { try { if (n.isConnected) n.remove(); } catch (e) {} });
       const m = el('div', {id: 'nprmodal', class: 'modal'}); m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
       m.append(el('div', {class: 'mbox dbox'}, el('div', {class: 'dhead'}, el('h3', {}, `${FD(r.d)}${r.bon ? ' · ' + L('بون ', 'ticket ') + r.bon : ''}`), el('button', {type: 'button', class: 'x', on: () => m.remove()}, '✕')),
         el('div', {class: 'pln-mut'}, L('بعت لـ ', 'To '), el('b', {}, r.cu), r.st ? ' — ' + r.st : ''), el('div', {class: 'pln-mut'}, L('اشتريت من ', 'From '), el('b', {}, from(r)), ` · ${FQ(x.q)} ${UN[x.u]()}`),
@@ -3907,25 +3949,28 @@ const NPR = (() => {
         row(L('البيع من غير ضريبة', 'Sale ex VAT') + (x.sVat ? '' : L(' (العميل ده من غير ضريبة)', ' (no VAT)')), F(x.sEx)),
         row(L('الشراء من غير ضريبة', 'Purchase ex VAT') + (x.pVat ? '' : L(' (المورد ده من غير ضريبة)', ' (no VAT)')), F(x.pEx)),
         row(L('المكسب (البيع − الشراء من غير ضريبة)', 'Profit (ex VAT)'), F(x.gross), gc(x.gross)),
-        row(L(`ضرايب ${st.tax}% من المكسب`, `Tax ${st.tax}% of profit`), '− ' + F(x.tax)),
-        row(L(`مصاريف ${st.exp} جنيه × ${FQ(x.u === 't' || st.expU !== 't' ? x.q : x.q * st.mt)} ${x.u === 't' || st.expU === 't' ? 'طن' : 'م³'}`, 'Expenses'), '− ' + F(x.e10)),
-        row(L(`مصاريف ${st.pct}% من البيع شامل`, `Expenses ${st.pct}% of sale incl.`), '− ' + F(x.e1)),
+        row(L(`ضرايب ${st.tax}% من ${bName(st.taxB)}`, `Tax ${st.tax}% of ${bName(st.taxB)}`), '− ' + F(x.tax)),
+        row(L(`مصاريف ${x.u === 't' ? st.exp : st.expS} جنيه × ${FQ(x.q)} ${UN[x.u]()}`, 'Expenses'), '− ' + F(x.e10)),
+        row(L(`مصاريف ${st.pct}% من ${bName(st.pctB)}`, `Expenses ${st.pct}% of ${bName(st.pctB)}`), '− ' + F(x.e1)),
+        ...st.xs.map((e, k) => +e.v ? row(`${xName(e)} (${xDesc(e)})`, '− ' + F(x.xs[k] || 0)) : ''),
+        ...x.tl.map((e, k) => +e.v ? row(`📌 ${xName(e)} (${xDesc(e).replace('على كل نقلة', 'على النقلة دي')})`, '− ' + F(x.ts[k] || 0)) : ''),
         row(L('صافي المكسب', 'Net profit'), F(x.net), 'pln-end ' + gc(x.net)),
+        tripX(x),
         x.kEst ? el('div', {class: 'pln-mut', style: 'color:#9b6a00'}, '⚠️ ' + L(`النقلة دي مش مربوطة بتذكرة الكسارة، فتمن السن فيها (${F(x.kEst)}) متحسوب بآخر سعر لنفس الكسارة.`, '')) : ''));
-      document.body.append(m); }
+      document.querySelectorAll('#nprmodal').forEach((n) => { try { if (n.isConnected) n.remove(); } catch (e) {} }); document.body.append(m); }
     function drawList() { if (!R.length) { listB.replaceChildren(el('div', {class: 'board pln-c'}, el('div', {class: 'pln-mut'}, L('مفيش نقلات في الفترة دي.', 'No trips in this period.')))); return; }
       const mixed = units().length > 1;
       const cols = [{h: L('التاريخ', 'Date'), k: 'dd', t: 1}, {h: L('بعت لـ', 'Sold to'), k: 'cu', t: 1}, {h: L('اشتريت من', 'Bought from'), k: 'fr', t: 1},
         {h: qCol(), k: 'q', d: 1, u: 'n'}].concat(mixed ? [{h: L('الوحدة', 'Unit'), k: 'un', t: 1}] : []).concat([{h: L('سعر البيع شامل', 'Sale incl.'), k: 'sp', t: 1}, {h: L('سعر الشراء شامل', 'Buy incl.'), k: 'pp', t: 1}, {h: L('المكسب', 'Profit'), k: 'g', d: 1, u: 'n', neg: 1}, {h: L(`ضرايب ${st.tax}%`, 'Tax'), k: 'tx', d: 1, u: 'n'}, {h: L('مصاريف', 'Expenses'), k: 'ex', d: 1, u: 'n'}, {h: L('صافي المكسب', 'Net profit'), k: 'net', d: 1, u: 'n', neg: 1}]);
       const two = (a1, a2) => el('div', {}, el('div', {}, a1), a2 ? el('small', {class: 'npr-s'}, a2) : '');
-      const rows = R.map((x) => ({_x: x, d: x.r.d, dd: FD(x.r.d).slice(0, 5), cu: two(x.r.cu, stShort(x.r)), fr: two((x.r.su || '—') + (x.miss ? ' ⚠️' : ''), (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) !== x.r.su ? (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) : ''), q: x.q, un: UN[x.u](), sp: el('span', {class: 'npr-v'}, P2(x.sIn / x.q)), pp: el('span', {class: 'npr-v'}, P2(x.pIn / x.q)), g: x.gross, tx: x.tax, ex: x.exp, net: x.net}));
+      const rows = R.map((x) => ({_x: x, d: x.r.d, dd: FD(x.r.d).slice(0, 5) + (x.et ? ' 📌' : ''), cu: two(x.r.cu, stShort(x.r)), fr: two((x.r.su || '—') + (x.miss ? ' ⚠️' : ''), (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) !== x.r.su ? (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) : ''), q: x.q, un: UN[x.u](), sp: el('span', {class: 'npr-v'}, P2(x.sIn / x.q)), pp: el('span', {class: 'npr-v'}, P2(x.pIn / x.q)), g: x.gross, tx: x.tax, ex: x.exp, net: x.net}));
       listB.replaceChildren(el('div', {class: 'board pln-c npr-tb'}, el('h3', {class: 'pln-h'}, L(`النقلات (${R.length}) — دوس على أي سطر تشوف الحسبة`, `Trips (${R.length}) — tap a row for the calculation`)),
         (() => { const nd = NODL; NODL = true; try { return table(cols, rows, {dd: L('الإجمالي', 'Total'), q: mixed ? null : sum(R, (x) => x.q), g: tot(R, 'gross'), tx: tot(R, 'tax'), ex: tot(R, 'exp'), net: tot(R, 'net')}, (r) => showTrip(r._x)); } finally { NODL = nd; } })())); }
 
     // ⬇️ page download: the same figures as tables
     function specs() { const T2 = (title, head, num, rows, grp) => ({title, grp: grp || title, head, num, raw: rows, rows: rows.map((r) => r.map((v, i) => num[i] && typeof v === 'number' ? F(v) : String(v == null ? '' : v))), cls: rows.map(() => '')});
       const [a, b] = per(); const n = tot(R, 'net');
-      const S = [T2(L('الملخص', 'Summary'), [L('البند', 'Item'), L('القيمة', 'Value')], [0, 1], [[L('عدد النقلات', 'Trips'), R.length], [L('الكمية', 'Qty'), qTxt(qBy(R))], [L('البيع شامل', 'Sales incl.'), tot(R, 'sIn')], [L('الشراء شامل', 'Purchases incl.'), tot(R, 'pIn')], [L('المكسب من غير ضريبة', 'Profit ex VAT'), tot(R, 'gross')], [L(`ضرايب ${st.tax}% من المكسب`, 'Tax'), tot(R, 'tax')], [L(`مصاريف ${st.exp} جنيه على الطن`, 'Expenses per ton'), tot(R, 'e10')], [L(`مصاريف ${st.pct}% من البيع شامل`, 'Expenses % of sale'), tot(R, 'e1')], [L('صافي المكسب', 'Net profit'), n]])];
+      const S = [T2(L('الملخص', 'Summary'), [L('البند', 'Item'), L('القيمة', 'Value')], [0, 1], [[L('عدد النقلات', 'Trips'), R.length], [L('الكمية', 'Qty'), qTxt(qBy(R))], [L('البيع شامل', 'Sales incl.'), tot(R, 'sIn')], [L('الشراء شامل', 'Purchases incl.'), tot(R, 'pIn')], [L('المكسب من غير ضريبة', 'Profit ex VAT'), tot(R, 'gross')], [L(`ضرايب ${st.tax}% من المكسب`, 'Tax'), tot(R, 'tax')], [L('مصاريف الطن/المتر', 'Expenses per unit'), tot(R, 'e10')], [L(`مصاريف ${st.pct}% من البيع شامل`, 'Expenses % of sale'), tot(R, 'e1')], [L('صافي المكسب', 'Net profit'), n]])];
       S.push(T2(L('النقلات', 'Trips'), [L('التاريخ', 'Date'), L('البون', 'Ticket'), L('العميل', 'Customer'), L('المحطة', 'Station'), L('اشتريت من', 'Bought from'), L('الكمية', 'Qty'), L('الوحدة', 'Unit'), L('سعر البيع شامل', 'Sale incl.'), L('سعر الشراء شامل', 'Buy incl.'), L('البيع شامل', 'Sales incl.'), L('الشراء شامل', 'Purchases incl.'), L('المكسب من غير ضريبة', 'Profit ex VAT'), L('ضرايب', 'Tax'), L('مصاريف', 'Expenses'), L('صافي المكسب', 'Net')], [0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
         R.map((x) => [FD(x.r.d), x.r.bon || '', x.r.cu, x.r.st || '', from(x.r) + (x.miss ? ' ⚠️' : ''), x.q * 10 / 10, UN[x.u](), x.sIn / x.q * 100 / 100, x.pIn / x.q * 100 / 100, x.sIn, x.pIn, x.gross, x.tax, x.exp, x.net])));
       return {S, title: L('صافي مكسب النقلات', 'Net profit per trip') + ' — ' + L(`من ${FD(a)} إلى ${FD(b)}`, `${FD(a)} → ${FD(b)}`)}; }
@@ -3934,29 +3979,40 @@ const NPR = (() => {
       const ttl = L('صافي مكسب النقلات', 'Net profit per trip'); const sub = L(`من ${FD(a)} إلى ${FD(b)}`, `${FD(a)} → ${FD(b)}`);
       const S2 = (v) => ({s: String(v == null ? '' : v)}), N = (v) => ({v: +v || 0, dec: 1}), Fm = (f, v, st0) => ({f, v, dec: 1, st: st0});
       const Rw = [[], [S2(''), S2(''), {s: ttl, st: 1}], [S2(''), S2(''), S2(sub)], [], []];
-      Rw.push([{s: L('نسبة الضرايب من المكسب', 'Tax on profit'), st: 2}, {v: (+st.tax || 0) / 100, pct: 1}]);                                   // B6
-      Rw.push([{s: L('المصاريف (جنيه على الطن)', 'Expenses (EGP per ton)'), st: 2}, N(st.exp)]);                                                // B7
+      Rw.push([{s: L(`نسبة الضرايب — من ${bName(st.taxB)}`, `Tax — of ${bName(st.taxB)}`), st: 2}, {v: (+st.tax || 0) / 100, pct: 1}]);                                   // B6
+      Rw.push([{s: L('مصاريف الأسمنت (جنيه على الطن)', 'Cement expenses (EGP per ton)'), st: 2}, N(st.exp)]);                                                // B7
       Rw.push([{s: L('ضريبة القيمة المضافة', 'VAT'), st: 2}, {v: VAT, pct: 1}]);                                                                // B8
-      Rw.push([{s: L('السن: المتر يتحسب كام طن في المصاريف (1 = على المتر)', 'Stone: tons per m³ for expenses'), st: 2}, N(st.expU === 't' ? st.mt : 1)]); // B9
-      Rw.push([{s: L('مصاريف % من البيع شامل', 'Expenses % of sale incl.'), st: 2}, {v: (+st.pct || 0) / 100, pct: 1}]);                         // B10
-      Rw.push([S2(L('غيّر أي رقم من الخمسة دول والحسبة كلها هتتغير لوحدها', 'Change any of these and everything recalculates'))], []);
+      Rw.push([{s: L('مصاريف السن (جنيه على المتر)', 'Stone expenses (EGP per m³)'), st: 2}, N(st.expS)]); // B9
+      Rw.push([{s: L(`مصاريف % — من ${bName(st.pctB)}`, `Expenses % — of ${bName(st.pctB)}`), st: 2}, {v: (+st.pct || 0) / 100, pct: 1}]);                         // B10
+      const XS = st.xs.filter((e) => +e.v); const xRow = [];                                                                                    // B11.. = extra expenses
+      XS.forEach((e) => { xRow.push(Rw.length + 1); Rw.push([{s: `${xName(e)} — ${xDesc(e)}`, st: 2}, e.k === 'p' ? {v: (+e.v || 0) / 100, pct: 1} : N(e.v)]); });
+      Rw.push([S2(L('غيّر أي رقم من الأرقام دي والحسبة كلها هتتغير لوحدها', 'Change any of these and everything recalculates'))], []);
+      const CL = (i) => { let t = ''; i++; while (i) { const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; };
       const H = [L('التاريخ', 'Date'), L('البون', 'Ticket'), L('العميل', 'Customer'), L('المحطة', 'Station'), L('اشتريت من', 'Bought from'), L('الكمية', 'Qty'), L('الوحدة', 'Unit'),
         L('سعر البيع شامل', 'Sale price incl.'), L('سعر الشراء شامل', 'Buy price incl.'), L('البيع عليه ضريبة؟', 'Sale VAT?'), L('الشراء عليه ضريبة؟', 'Buy VAT?'),
         L('البيع شامل', 'Sales incl.'), L('الشراء شامل', 'Purchases incl.'), L('البيع من غير ضريبة', 'Sales ex VAT'), L('الشراء من غير ضريبة', 'Purchases ex VAT'),
-        L('المكسب', 'Profit'), L('الضرايب', 'Tax'), L('مصاريف الطن', 'Expenses per ton'), L('مصاريف % من البيع', 'Expenses % of sale'), L('صافي المكسب', 'Net profit'), L('ملاحظة', 'Note')];
+        L('المكسب', 'Profit'), L('الضرايب', 'Tax'), L('مصاريف الطن/المتر', 'Expenses per unit'), L('مصاريف % من البيع', 'Expenses % of sale'), ...XS.map(xName), L('مصاريف على النقلة دي', 'Costs on this trip'), L('صافي المكسب', 'Net profit'), L('ملاحظة', 'Note')];
+      const cTx = 19 + XS.length, cNet = cTx + 1; const bCol = {sIn: 'L', sEx: 'N', pIn: 'M', pEx: 'O'};
       Rw.push(H.map((h) => ({s: h, st: 3}))); const r0 = Rw.length + 1; const yes = L('نعم', 'Yes'), no = L('لا', 'No');
       R.forEach((x, k) => { const n = r0 + k; const sv = x.sVat > 0, pv = x.pVat > 0; const sp = x.sIn / x.q, pp = x.pIn / x.q;
-        const L1 = x.sIn, M1 = x.pIn, N1 = sv ? L1 / (1 + VAT) : L1, O1 = pv ? M1 / (1 + VAT) : M1, P1 = N1 - O1, Q1 = Math.max(P1, 0) * (+st.tax || 0) / 100;
-        const fac = x.u === 't' ? 1 : (st.expU === 't' ? (+st.mt || 0) : 1); const R1 = x.q * fac * (+st.exp || 0), S1 = L1 * (+st.pct || 0) / 100, T1 = P1 - Q1 - R1 - S1;
+        const L1 = x.sIn, M1 = x.pIn, N1 = sv ? L1 / (1 + VAT) : L1, O1 = pv ? M1 / (1 + VAT) : M1, P1 = N1 - O1;
+        const BV = {sIn: L1, sEx: N1, pIn: M1, pEx: O1, gross: Math.max(P1, 0)}; const Q1 = (BV[st.taxB] != null ? BV[st.taxB] : BV.gross) * (+st.tax || 0) / 100; BV.aft = Math.max(P1 - Q1, 0);
+        const R1 = x.q * (x.u === 't' ? (+st.exp || 0) : (+st.expS || 0)), S1 = (BV[st.pctB] != null ? BV[st.pctB] : L1) * (+st.pct || 0) / 100;
+        const XV = XS.map((e) => { const v = +e.v || 0; if (e.k === 'p') return (BV[e.b] || 0) * v / 100; return e.b === 't' ? v : x.q * v; });
+        const T1 = P1 - Q1 - R1 - S1 - XV.reduce((a, b) => a + b, 0) - (x.et || 0);
+        const bF = (b) => b === 'gross' ? `MAX(P${n},0)` : b === 'aft' ? `MAX(P${n}-Q${n},0)` : `${bCol[b] || 'L'}${n}`;
+        const XF = XS.map((e, i) => { const rr = xRow[i]; return Fm(e.k === 'p' ? `${bF(e.b)}*$B$${rr}` : (e.b === 't' ? `$B$${rr}` : `F${n}*$B$${rr}`), XV[i]); });
         Rw.push([S2(FD(x.r.d)), S2(x.r.bon || ''), S2(x.r.cu), S2(x.r.st || ''), S2(from(x.r)), N(x.q), S2(UN[x.u]()), {v: sp, dec4: 1}, {v: pp, dec4: 1}, S2(sv ? yes : no), S2(pv ? yes : no),
           Fm(`F${n}*H${n}`, L1), Fm(`F${n}*I${n}`, M1), Fm(`IF(J${n}="${yes}",L${n}/(1+$B$8),L${n})`, N1), Fm(`IF(K${n}="${yes}",M${n}/(1+$B$8),M${n})`, O1),
-          Fm(`N${n}-O${n}`, P1), Fm(`MAX(P${n},0)*$B$6`, Q1), Fm(x.u === 't' ? `F${n}*$B$7` : `F${n}*$B$9*$B$7`, R1), Fm(`L${n}*$B$10`, S1), Fm(`P${n}-Q${n}-R${n}-S${n}`, T1),
-          S2(x.kEst ? L('تمن السن متقدّر بآخر سعر لنفس الكسارة', 'Stone priced at last crusher price') : '')]); });
+          Fm(`N${n}-O${n}`, P1), Fm(`${bF(XBT.includes(st.taxB) ? st.taxB : 'gross')}*$B$6`, Q1), Fm(x.u === 't' ? `F${n}*$B$7` : `F${n}*$B$9`, R1), Fm(`${bF(XB[st.pctB] ? st.pctB : 'sIn')}*$B$10`, S1), ...XF,
+          {v: x.et || 0, dec: 1}, Fm(`P${n}-Q${n}-R${n}-S${n}` + XS.map((e, i) => `-${CL(19 + i)}${n}`).join('') + `-${CL(cTx)}${n}`, T1),
+          S2([x.kEst ? L('تمن السن متقدّر بآخر سعر لنفس الكسارة', 'Stone priced at last crusher price') : '', ...x.tl.filter((e) => +e.v).map((e) => `📌 ${xName(e)} ${xDesc(e).replace('على كل نقلة', 'على النقلة دي')}`)].filter(Boolean).join(' — '))]); });
       const n1 = r0 + R.length - 1; const sumOf = (i) => sum(Rw.slice(r0 - 1).map((r) => (r[i] && r[i].v) || 0), (v) => v);
-      const su = (c, i) => R.length ? Fm(`SUM(${c}${r0}:${c}${n1})`, sumOf(i), 2) : {v: 0, dec: 1, st: 2};
-      const tr = [{s: L('الإجمالي', 'Total'), st: 2}, S2(''), S2(''), S2(''), S2(''), uniq(R.map((x) => x.u)).length > 1 ? S2('') : su('F', 5), S2(''), S2(''), S2(''), S2(''), S2(''), ...'LMNOPQRST'.split('').map((c, k) => su(c, 11 + k))];
+      const su = (i) => R.length ? Fm(`SUM(${CL(i)}${r0}:${CL(i)}${n1})`, sumOf(i), 2) : {v: 0, dec: 1, st: 2};
+      const tr = [{s: L('الإجمالي', 'Total'), st: 2}, S2(''), S2(''), S2(''), S2(''), uniq(R.map((x) => x.u)).length > 1 ? S2('') : su(5), S2(''), S2(''), S2(''), S2(''), S2('')];
+      for (let i = 11; i <= cNet; i++) tr.push(su(i));
       Rw.push(tr);
-      const W = [11, 10, 20, 22, 26, 10, 7, 13, 13, 11, 11, 15, 15, 15, 15, 14, 13, 13, 13, 15, 30];
+      const W = [11, 10, 20, 22, 26, 10, 7, 13, 13, 11, 11, 15, 15, 15, 15, 14, 13, 13, 13, ...XS.map(() => 14), 14, 15, 30];
       const blob = await sheetsBlob([[L('النقلات', 'Trips'), Rw, W]], new JSZip(), lg ? {data: lg.data, w: 150, h: 83} : null);
       shareFile(blob, (ttl + ' ' + sub).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.xlsx'); }
     // PDF: the page turned sideways (A4 landscape) so every trip sits on ONE line; on phones the PDF is drawn here, also sideways
@@ -3979,6 +4035,7 @@ const NPR = (() => {
       const CH = 30; let blocks = '';
       for (let i = 0; i < R.length || i === 0; i += CH) { const part = R.slice(i, i + CH); const last = i + CH >= R.length;
         blocks += `<div class="blk"><table>${thead}<tbody>${part.map((x, k) => rowH(x, i + k)).join('')}${last ? totR : ''}</tbody></table></div>`; if (!R.length) break; }
+      const hasC = R.some((x) => x.u === 't'), hasS = R.some((x) => x.u === 'm');
       const n = tot(R, 'net'); const box = (l, v, c) => `<div class="b${c ? ' ' + c : ''}"><span>${X(l)}</span><b>${X(v)}</b></div>`;
       const mi = R.filter((x) => x.miss).length;
       const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${X(ttl + ' ' + sub)}</title><style>
@@ -3996,7 +4053,7 @@ tr.tot td{font-weight:800;background:#eaf3ec!important;border-top:2px solid #0b5
 </style></head><body><div class="wrap">
 <div class="blk"><div class="hd">${logoClone(true).outerHTML}<div><h1>${X(ttl)}</h1><small>${X(sub)}</small></div></div>
 <div class="sm">${box(L('عدد النقلات', 'Trips'), String(R.length))}${box(L('الكمية', 'Qty'), qTxt(qBy(R)))}${box(L('البيع شامل', 'Sales incl.'), F(tot(R, 'sIn')))}${box(L('الشراء شامل', 'Purchases incl.'), F(tot(R, 'pIn')))}${box(L('المكسب من غير ضريبة', 'Profit ex VAT'), F(tot(R, 'gross')), gc(tot(R, 'gross')))}${box(L(`ضرايب ${st.tax}%`, 'Tax'), F(tot(R, 'tax')))}${box(L('مصاريف', 'Expenses'), F(tot(R, 'exp')))}${box(L('صافي المكسب', 'Net profit'), F(n), gc(n))}</div>
-<div class="nt">${X(L(`الحسبة: البيع من غير ضريبة − الشراء من غير ضريبة = المكسب، ناقص ${st.tax}% من المكسب، ناقص ${st.exp} جنيه على الطن، ناقص ${st.pct}% من البيع شامل = الصافي.`, ''))}${mi ? X(L(` ⚠️ ${mi} نقلة تمن السن فيها متقدّر بآخر سعر لنفس الكسارة.`, '')) : ''}</div></div>
+<div class="nt">${X(L(`الحسبة: البيع من غير ضريبة − الشراء من غير ضريبة = المكسب، ناقص ${st.tax}% من ${bName(st.taxB)}، ناقص ${hasC ? st.exp + ' جنيه على طن الأسمنت' : ''}${hasC && hasS ? ' و' : ''}${hasS ? st.expS + ' جنيه على متر السن' : ''}، ناقص ${st.pct}% من ${bName(st.pctB)}${st.xs.filter((e) => +e.v).map((e) => '، ناقص ' + xName(e) + ' ' + xDesc(e)).join('')} = الصافي.`, ''))}${mi ? X(L(` ⚠️ ${mi} نقلة تمن السن فيها متقدّر بآخر سعر لنفس الكسارة.`, '')) : ''}</div></div>
 ${blocks}
 <div class="ft"><span>Pioneer · ${X(FD(isoD(today)))}</span><img src="${SIGIMG}" alt=""></div>
 </div></body></html>`;
