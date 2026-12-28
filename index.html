@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261228005925">
+<meta name="dv" content="20261228140954">
 <meta name="theme-color" content="#0b5a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -311,6 +311,49 @@ html.dark .co .cgo{color:#0e1621}
 .pms{position:relative;display:inline-block}.pms-b{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit;cursor:pointer;min-width:150px;text-align:start}
 .pms-p{position:absolute;z-index:60;top:calc(100% + 4px);inset-inline-start:0;min-width:100%;width:max-content;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px 0}.pms-p[hidden]{display:none}
 .pms-i{display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;white-space:nowrap}.pms-i:hover{background:rgba(11,90,46,.07)}.pms-i.on{font-weight:700;color:var(--brand2)}.pms-c{width:18px;height:18px;border:1.5px solid var(--line);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}.pms-i.on .pms-c{background:var(--brand2);border-color:var(--brand2);color:#fff}
+
+.pln-note{background:#eef6f0;border:1px solid #cfe5d5;color:#0b5a2e;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.pln-c{padding:10px 14px}
+.pln-h{margin:6px 0 10px;font-size:16px;color:var(--brand)}
+.pln-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.pln-chip{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:7px 14px;font-weight:700}
+.pln-chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.pln-dates{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+.pln-dates input{font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px}
+.pln-mut{color:var(--muted);font-size:13px;margin:6px 0}
+.pln-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pln-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pln-g3 .pln-kv b{font-size:15px}
+.pln-pr{margin:4px 0}.pln-pr summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.pln-kv{background:var(--bg);border-radius:10px;padding:8px 10px}
+.pln-kv span{display:block;font-size:12px;color:var(--muted)}
+.pln-kv b{font-size:17px;font-variant-numeric:tabular-nums}
+.pln-kv.good b,.pln-row b.good,.pln-ct.good b{color:var(--good)}
+.pln-kv.bad b,.pln-row b.bad,.pln-ct.bad b{color:var(--bad)}
+.pln-det{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.pln-det summary{cursor:pointer;font-weight:700;color:var(--brand2)}
+.pln-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pln-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pln-row input[type=number]{width:130px;font:inherit;padding:5px;border:1px solid var(--line);border-radius:8px}
+.pln-end{font-weight:700;font-size:16px;border-bottom:0}
+.pln-link{cursor:pointer}.pln-link span:first-child{color:var(--brand2);text-decoration:underline}
+.pln-chk span{display:flex;align-items:center;gap:6px}
+.pln-v{border-radius:10px;padding:12px 14px;margin:4px 0 8px;font-weight:700;font-size:16px;line-height:1.6}
+.pln-v.good{background:#e8f5ec;color:#0b5a2e}.pln-v.bad{background:#fdecea;color:#9b1c10}
+.pln-ln{border:1px solid var(--line);border-radius:10px;padding:8px;margin:0 0 8px;background:var(--bg)}
+.pln-r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
+.pln-r select,.pln-r input{font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);min-width:0}
+.pln-r select{flex:1 1 140px}.pln-r input[type=text]{flex:1 1 200px}
+.pln-r label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.pln-r input[type=number]{width:96px}
+.pln-x{border:0;background:#fdecea;color:#9b1c10;border-radius:8px;padding:4px 10px}
+.pln-lh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--brand2)}
+.pln-vt{font-size:18px;margin-bottom:4px}
+.pln-add{border:0;background:var(--brand);color:#fff;border-radius:10px;padding:9px 14px;font-weight:700}
+.pln-reset{border:1px solid #f3b4ad;background:#fff;color:#9b1c10;border-radius:10px;padding:9px 14px;font-weight:700}
+.pln-res{font-weight:700;color:var(--brand2)}
+.pln-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pln-ct{display:flex;justify-content:space-between;font-weight:700;font-size:15px;padding:4px 0 6px;border-bottom:2px solid var(--line)}
 </style>
 </head>
 <body>
@@ -3489,6 +3532,155 @@ async function ledXlsx(S, title) { await loadLib(); const lg = await logoPng(fal
   const blob = await sheetsBlob([['كشف حساب', R, W]], new JSZip(), lg ? {data: lg.data, w: 150, h: 83} : null);
   shareFile(blob, title.replace(/[\\/:*?"<>|]+/g, ' ') + ' ' + S.from + ' ' + S.to + '.xlsx');
   const m = document.getElementById('shmodal'); if (m) m.style.zIndex = 9500; }
+
+// ===== الخطة والتوقع (plan & forecast) — what-if only: saved on this phone, never changes any real figure =====
+const PLN = (() => {
+  const KEY = () => 'pz_plan_v1_' + (D.group || 'all');
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY()) || 'null'); } catch (e) { return null; } };
+  const save = (s) => { try { localStorage.setItem(KEY(), JSON.stringify(s)); } catch (e) {} };
+  const CEMC = new Set((D.groups && D.groups.cust) || []);
+  const isCem = (cu) => CEMC.has(cu);
+  const baseU = (cu) => isCem(cu) ? 't' : 'm';
+  const UN = {m: () => L('م³', 'm³'), t: () => L('طن', 't'), n: () => L('نقلة', 'trips')};
+  const T = () => D.trips || [];
+  const cost = (r) => (r.ta || 0) + (r.ka || 0);
+  const full = (r) => r.tt !== 'Carrier' || (r.ka || 0) > 0;  // transport-only trips whose stone isn't linked yet would understate the cost
+  const dI = (s) => new Date(s + 'T00:00:00');
+  const ad = (s, n) => isoD(addDays(dI(s), n));
+  const tISO = () => isoD(today);
+  const nDays = (a, b) => Math.round((dI(b) - dI(a)) / 864e5) + 1;
+  const r0 = (x) => Math.round(+x || 0);
+  const FQ = (x) => (Math.round((+x || 0) * 10) / 10).toLocaleString('en-US');
+  function range(st) { const t = tISO(), y = today.getFullYear(), m = today.getMonth();
+    if (st.per === 'w') { const a = ad(t, -((today.getDay() + 1) % 7)); return [a, ad(a, 6)]; }
+    if (st.per === 'n') return [isoD(new Date(y, m + 1, 1)), isoD(new Date(y, m + 2, 0))];
+    if (st.per === 'c' && st.from && st.to && st.from <= st.to) return [st.from, st.to];
+    return [isoD(new Date(y, m, 1)), isoD(new Date(y, m + 1, 0))]; }
+  const recent = (days) => { const f = ad(tISO(), -days); return T().filter((r) => r.d >= f && r.q); };
+  const rank = (rs, k) => { const m = new Map(); rs.forEach((r) => { const v = k(r); if (v) m.set(v, (m.get(v) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).map((x) => x[0]); };
+  const custs = () => rank(recent(200), (r) => r.cu);
+  const stations = (cu) => rank(T().filter((r) => r.cu === cu), (r) => r.st);
+  const sups = (cu, st) => uniq([...rank(T().filter((r) => r.cu === cu && r.st === st), (r) => r.su), ...rank(recent(200), (r) => r.su)]);
+  const lastTrip = (f) => { let b = null; T().forEach((r) => { if (r.q && f(r) && (!b || r.d > b.d)) b = r; }); return b; };
+  const tripSize = (cu, st) => { let rs = recent(150).filter((r) => r.cu === cu && r.st === st); if (!rs.length) rs = recent(150).filter((r) => r.cu === cu); return rs.length ? sum(rs, (r) => r.q) / rs.length : (isCem(cu) ? 40 : 38); };
+  function fill(l, force) { const t1 = lastTrip((r) => r.cu === l.cu && r.st === l.st) || lastTrip((r) => r.cu === l.cu);
+    if (t1 && (force || !l.sp)) l.sp = Math.round(t1.p * 100) / 100;
+    if (t1 && !l.su) l.su = t1.su;
+    const t2 = lastTrip((r) => r.su === l.su && r.st === l.st && full(r)) || lastTrip((r) => r.su === l.su && full(r)) || lastTrip((r) => r.su === l.su);
+    if (t2 && (force || !l.pp)) l.pp = Math.round(cost(t2) / t2.q * 100) / 100; }
+  const lineQ = (l) => { const u = l.u === 'n' ? baseU(l.cu) : l.u; const ts = tripSize(l.cu, l.st); return {u, q: l.u === 'n' ? (+l.q || 0) * ts : (+l.q || 0), trips: l.u === 'n' ? (+l.q || 0) : (+l.q || 0) / ts}; };
+
+  function actual(a, b) { const rs = T().filter((r) => r.d >= a && r.d <= b && r.q); const byU = {};
+    rs.forEach((r) => { const u = baseU(r.cu); const o = byU[u] || (byU[u] = {q: 0, s: 0, c: 0, n: 0}); o.q += r.q; o.s += r.a || 0; o.c += cost(r); o.n += 1; });
+    const grp = (key, val, qf) => { const m = new Map(); rs.forEach((r) => { const k = key(r); if (!k) return; const o = m.get(k) || {n: k, q: 0, v: 0, u: baseU(r.cu)}; o.q += qf(r); o.v += val(r); m.set(k, o); }); return [...m.values()].filter((o) => Math.abs(o.v) > 0.5).sort((x, y) => y.v - x.v); };
+    return {rs, byU, cust: grp((r) => r.cu, (r) => r.a || 0, (r) => r.q), sup: grp((r) => r.su, (r) => r.ta || 0, (r) => r.q), kas: grp((r) => r.kz, (r) => r.ka || 0, (r) => r.kq || r.q)}; }
+  function fixedBetween(a, b) { const out = []; (D.recurring || []).filter((x) => x.active && !x.var).forEach((x) => { for (let k = -1; k <= 14; k++) { const m0 = new Date(today.getFullYear(), today.getMonth() + k, 1); const last = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate(); const ds = isoD(new Date(m0.getFullYear(), m0.getMonth(), Math.min(x.day, last))); if ((x.start && ds < x.start) || (x.end && ds > x.end)) continue; if (ds >= a && ds <= b) out.push({d: ds, a: x.amount || 0, n: x.name}); } }); return out; }
+
+  const card = (title, ...kids) => el('div', {class: 'board pln-c'}, el('h3', {class: 'pln-h'}, title), ...kids);
+  const kv = (lbl, val, cls) => el('div', {class: 'pln-kv ' + (cls || '')}, el('span', {}, lbl), el('b', {}, val));
+  const uq = (o) => Object.keys(o).map((u) => FQ(o[u].q) + ' ' + UN[u]()).join(' · ') || '—';
+
+  function view(box) {
+    const st = Object.assign({per: 'm', from: '', to: '', lines: [], oldPay: null, late: false}, load() || {});
+    const store = () => save(st);
+    const head = el('div'), act = el('div'), ed = el('div'), tot = el('div'), cash = el('div'), bl = el('div');
+    box.append(el('div', {class: 'pln-note'}, '🧭 ' + L('هنا بتجرّب بس: اكتب هتعمل إيه، وشوف هتكسب كام وفلوسك هتكفي ولا لأ. مفيش أي رقم حقيقي بيتغيّر.', 'What-if only — changes no real figure.')), head, act, ed, tot, cash, bl);
+    const per = () => { const [a, b] = range(st); const t = tISO(); return {a, b, aTo: b < t ? b : t, pa: a > t ? a : t}; };
+
+    function drawHead() { const P = [['w', L('الأسبوع ده', 'This week')], ['m', L('الشهر ده', 'This month')], ['n', L('الشهر الجاي', 'Next month')], ['c', L('من … إلى …', 'Custom')]];
+      const chips = el('div', {class: 'pln-chips'}, P.map(([k, t]) => el('button', {type: 'button', class: 'pln-chip' + (st.per === k ? ' on' : ''), 'aria-pressed': st.per === k ? 'true' : 'false', on: () => { st.per = k; store(); drawHead(); calc(); }}, t)));
+      const kids = [chips];
+      if (st.per === 'c') { const f = el('input', {type: 'date', value: st.from || ''}), t2 = el('input', {type: 'date', value: st.to || ''});
+        const ch = () => { st.from = f.value; st.to = t2.value; store(); calc(); }; f.addEventListener('change', ch); t2.addEventListener('change', ch);
+        kids.push(el('div', {class: 'pln-dates'}, el('label', {}, L('من ', 'From '), f), el('label', {}, L('إلى ', 'To '), t2))); }
+      const {a, b} = per(); kids.push(el('div', {class: 'pln-mut'}, L(`الفترة من ${FD(a)} إلى ${FD(b)}`, `Period ${FD(a)} → ${FD(b)}`)));
+      head.replaceChildren(...kids); }
+
+    function drawEd() { const cl = custs();
+      const rows = st.lines.map((l, i) => { const box2 = el('div', {class: 'pln-ln'});
+        const sel = (opts, val, ph, on) => { const s = el('select', {}); s.append(el('option', {value: ''}, ph)); opts.forEach((o) => s.append(el('option', {value: o}, o))); if (val && !opts.includes(val)) s.append(el('option', {value: val}, val)); s.value = val || ''; s.addEventListener('change', () => on(s.value)); return s; };
+        const cu = sel(cl, l.cu, L('العميل', 'Customer'), (v) => { l.cu = v; l.st = stations(v)[0] || ''; l.su = ''; l.sp = 0; l.pp = 0; if (isCem(v) && l.u === 'm') l.u = 't'; fill(l, true); store(); drawEd(); calc(); });
+        const sta = sel(l.cu ? stations(l.cu) : [], l.st, L('المحطة', 'Station'), (v) => { l.st = v; l.su = ''; fill(l, true); store(); drawEd(); calc(); });
+        const dl = 'plnsu' + i; const su = el('input', {type: 'text', value: l.su || '', placeholder: L('المورد', 'Supplier'), list: dl});
+        const dlist = el('datalist', {id: dl}, (l.cu ? sups(l.cu, l.st) : []).map((x) => el('option', {value: x})));
+        su.addEventListener('change', () => { l.su = su.value.trim(); const t2 = lastTrip((r) => r.su === l.su && r.st === l.st && full(r)) || lastTrip((r) => r.su === l.su && full(r)) || lastTrip((r) => r.su === l.su); if (t2) { l.pp = Math.round(cost(t2) / t2.q * 100) / 100; pp.value = l.pp; } store(); calc(); });
+        const units = isCem(l.cu) ? ['t', 'n'] : ['m', 't', 'n'];
+        const u = el('select', {'aria-label': L('الوحدة', 'Unit')}, units.map((k) => el('option', {value: k}, UN[k]()))); u.value = l.u; u.addEventListener('change', () => { l.u = u.value; store(); calc(); });
+        const num = (val, lab) => { const n = el('input', {type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: val || '', 'aria-label': lab}); return n; };
+        const q = num(l.q, L('الكمية', 'Qty')), sp = num(l.sp, L('سعر البيع', 'Sale price')), pp = num(l.pp, L('سعر الشراء', 'Buy price'));
+        q.addEventListener('input', () => { l.q = +q.value || 0; store(); calc(); }); sp.addEventListener('input', () => { l.sp = +sp.value || 0; store(); calc(); }); pp.addEventListener('input', () => { l.pp = +pp.value || 0; store(); calc(); });
+        const del = el('button', {type: 'button', class: 'pln-x', 'aria-label': L('امسح السطر', 'Remove line'), on: () => { st.lines.splice(i, 1); store(); drawEd(); calc(); }}, '✕');
+        box2.append(el('div', {class: 'pln-lh'}, el('b', {}, L(`سطر ${i + 1}`, `Line ${i + 1}`)), del), el('div', {class: 'pln-r'}, cu, sta),
+          el('div', {class: 'pln-r'}, el('label', {}, L('هبعت', 'Qty'), q), u, el('label', {}, L('من', 'from')), su, dlist),
+          el('details', {class: 'pln-pr'}, el('summary', {}, L(`الأسعار: بيع ${l.sp || '—'} · شراء ${l.pp || '—'} (دوس تغيّر)`, 'Prices (tap to change)')), el('div', {class: 'pln-r'}, el('label', {}, L('بيع', 'Sell'), sp), el('label', {}, L('شراء', 'Buy'), pp))),
+          el('div', {class: 'pln-mut pln-res', 'data-i': i}));
+        return box2; });
+      const add = el('button', {type: 'button', class: 'pln-add', on: () => { const c0 = cl[0] || ''; const l = {cu: c0, st: stations(c0)[0] || '', su: '', u: isCem(c0) ? 't' : 'm', q: 0, sp: 0, pp: 0}; fill(l, true); st.lines.push(l); store(); drawEd(); calc(); }}, '➕ ' + L('زوّد سطر (عميل ومحطة ومورد)', 'Add a line'));
+      const reset = el('button', {type: 'button', class: 'pln-reset', on: () => { if (!st.lines.length && st.oldPay == null) return; if (!confirm(L('تصفّر الخطة كلها؟', 'Clear the whole plan?'))) return; st.lines = []; st.oldPay = null; st.late = false; store(); drawEd(); calc(); }}, '🗑️ ' + L('تصفير الخطة', 'Clear plan'));
+      ed.replaceChildren(card('2. ' + L('هتعمل إيه في الفترة دي؟ (انت بتكتبها)', 'Your plan'), ...rows, st.lines.length ? '' : el('div', {class: 'pln-mut'}, L('لسه مفيش خطة. دوس «زوّد سطر» واكتب هتبعت قد إيه ولمين وهتجيبه من مين.', 'No plan yet.')), el('div', {class: 'pln-r'}, add, reset),
+        el('div', {class: 'pln-mut'}, L('الأسعار بتتملا لوحدها من آخر نقلة (من غير ضريبة)، وتقدر تغيّرها.', 'Prices fill from the last trip; excl. VAT.')))); }
+
+    function calc() { const {a, b, aTo, pa} = per(); const A = a <= aTo ? actual(a, aTo) : {byU: {}, cust: [], sup: [], kas: [], rs: []};
+      // 1. actual
+      const aS = sum(Object.values(A.byU), (o) => o.s), aC = sum(Object.values(A.byU), (o) => o.c);
+      const list = (rs, u) => el('div', {}, rs.slice(0, 12).map((o) => el('div', {class: 'pln-row'}, el('span', {}, o.n), el('span', {}, FQ(o.q) + ' ' + UN[o.u]() + ' · ' + F(o.v)))));
+      const det = (t, kids) => { const d = el('details', {class: 'pln-det'}); d.append(el('summary', {}, t), kids); return d; };
+      act.replaceChildren(card('1. ' + (a > tISO() ? L('اللي حصل — الفترة لسه ما بدأتش', 'Actual — not started') : L(`اللي حصل (لحد ${FD(aTo)})`, `Actual (to ${FD(aTo)})`)),
+        el('div', {class: 'pln-g3'}, kv(L('بعت', 'Sold'), F(aS)), kv(L('اشتريت', 'Bought'), F(aC)), kv(L('كسبت', 'Gross'), F(aS - aC), aS - aC < 0 ? 'bad' : 'good')),
+        el('div', {class: 'pln-mut'}, L('الكمية: ', 'Qty: ') + uq(A.byU) + (Object.keys(A.byU).length ? ' — ' + Object.keys(A.byU).map((u) => L(`المتر/الطن اتباع بـ ${F2(A.byU[u].s / A.byU[u].q)} واتشرى بـ ${F2(A.byU[u].c / A.byU[u].q)}`, '').replace('المتر/الطن', u === 't' ? 'الطن' : 'المتر')).join(' · ') : '')),
+        A.cust.length ? det(L('البيع متقسم على العملاء', 'Sales by customer'), list(A.cust)) : '',
+        A.sup.length ? det(L('الشراء: النقل والموردين', 'Buying: transport & suppliers'), list(A.sup)) : '',
+        A.kas.length ? det(L('الشراء: الكسارات', 'Buying: crushers'), list(A.kas)) : ''));
+      // 2. plan results per line
+      const P = {}; let pS = 0, pC = 0, pTrips = 0;
+      st.lines.forEach((l, i) => { const x = lineQ(l); const s = x.q * (+l.sp || 0), c = x.q * (+l.pp || 0); pS += s; pC += c; pTrips += x.trips; const o = P[x.u] || (P[x.u] = {q: 0, s: 0, c: 0}); o.q += x.q; o.s += s; o.c += c;
+        const r = ed.querySelector(`.pln-res[data-i="${i}"]`); if (r) r.textContent = (l.u === 'n' ? FQ(x.q) + ' ' + UN[x.u]() + ' · ' : '') + L(`هتبيع ${F(s)} · هتكلفك ${F(c)} · مكسب ${F(s - c)}`, `Sell ${F(s)} · cost ${F(c)} · gross ${F(s - c)}`); });
+      // 3. period close = actual + plan
+      const U = {}; [A.byU, P].forEach((o) => Object.keys(o).forEach((u) => { const t = U[u] || (U[u] = {q: 0, s: 0, c: 0}); t.q += o[u].q; t.s += o[u].s; t.c += o[u].c; }));
+      tot.replaceChildren(card('3. ' + L('الفترة هتقفل على إيه؟ (اللي حصل + اللي هتعمله)', 'Period close'),
+        el('div', {class: 'pln-g3'}, kv(L('هتبيع بـ', 'Sales'), F(aS + pS)), kv(L('هيكلفك', 'Cost'), F(aC + pC)), kv(L('هتكسب', 'Expected gross'), F(aS + pS - aC - pC), aS + pS - aC - pC < 0 ? 'bad' : 'good')),
+        el('div', {class: 'pln-mut'}, L('الكمية: ', 'Qty: ') + uq(U) + (Object.keys(U).length ? ' — ' + Object.keys(U).map((u) => L(`متوسط بيع ${u === 't' ? 'الطن' : 'المتر'} ${F2(U[u].s / U[u].q)} وشراه ${F2(U[u].c / U[u].q)}`, '')).join(' · ') : '')),
+        st.lines.length ? el('div', {class: 'pln-mut'}, L(`منهم اللي هتعمله: بيع ${F(pS)} · تكلفة ${F(pC)} · حوالي ${FQ(pTrips)} نقلة`, `Plan: sales ${F(pS)} · cost ${F(pC)} · ~${FQ(pTrips)} trips`)) : ''));
+      // 4. cash
+      const cash0 = C.bank || 0; const coll = C.open.filter((r) => r.due >= pa && r.due <= b); const collT = sum(coll, (r) => r.remaining);
+      const lateC = C.open.filter((r) => r.due < pa); const lateT = sum(lateC, (r) => r.remaining);
+      const fx = fixedBetween(pa, b); const fxT = sum(fx, (f) => f.a); const fxLate = sum(fixedNext().filter((f) => f.dd > 0), (f) => f.x.amount || 0);
+      const owed = sum(D.balances.filter((r) => (r.kind === 'ناقل' || r.kind === 'كسارة') && r.balance > 0), (r) => r.balance); const oldPay = Math.max(0, st.oldPay == null ? owed : +st.oldPay || 0);
+      const nd = Math.max(1, nDays(pa, b)); const ev = new Map(); const addE = (d, v) => ev.set(d, (ev.get(d) || 0) + v);
+      coll.forEach((r) => addE(r.due, r.remaining)); if (st.late) addE(pa, lateT); fx.forEach((f) => addE(f.d, -f.a)); addE(pa, -fxLate);
+      let run = cash0, low = cash0, lowD = pa; for (let k = 0; k < nd; k++) { const d = ad(pa, k); run += (ev.get(d) || 0) - oldPay / nd - pC / nd; if (run < low) { low = run; lowD = d; } }
+      const end = run;
+      const oi = el('input', {type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: Math.round(oldPay), 'aria-label': L('هتدفع من القديم', 'Old payables to pay')});
+      oi.addEventListener('change', () => { st.oldPay = Math.max(0, +oi.value || 0); store(); calc(); });
+      const lt = el('input', {type: 'checkbox'}); lt.checked = !!st.late; lt.addEventListener('change', () => { st.late = lt.checked; store(); calc(); });
+      const perTrip = pTrips > 0 ? pC / pTrips : 0; const room = perTrip > 0 ? Math.floor(Math.max(0, low) / perTrip) : 0; const need = perTrip > 0 && low < 0 ? Math.ceil(-low / perTrip) : 0;
+      const vd = low >= 0 ? el('div', {class: 'pln-v good'}, el('div', {class: 'pln-vt'}, '✅ ' + L('فلوسك تكفي', 'Cash covers it')), L(`أقل رقم هتوصله ${F(low)} يوم ${FD(lowD)}.`, `Lowest ${F(low)} on ${FD(lowD)}.`) + (room ? L(` وتقدر تزود حوالي ${room} نقلة كمان.`, ` Room for ~${room} more trips.`) : ''))
+        : el('div', {class: 'pln-v bad'}, el('div', {class: 'pln-vt'}, '❌ ' + L('فلوسك مش هتكفي', 'Cash falls short')), L(`يوم ${FD(lowD)} هيبقى ناقصك ${F(-low)}.`, `On ${FD(lowD)} you are short ${F(-low)}.`), el('br'),
+          L('الحل: ', 'Fix: ') + (need ? L(`قلل حوالي ${need} نقلة، أو `, `cut ~${need} trips, or `) : '') + L('أجّل جزء من فلوس الموردين القديمة، أو دبّر المبلغ ده.', 'delay part of old supplier payments, or raise this amount.'));
+      const how = el('details', {class: 'pln-det'}, el('summary', {}, L('اتحسبت إزاي؟ (وتقدر تغيّر هنا)', 'How it is worked out')),
+        el('div', {class: 'pln-row'}, el('span', {}, L('معاك دلوقتي (البنوك والخزنة)', 'Banks & cash now')), el('b', {}, F(cash0))),
+        el('div', {class: 'pln-row'}, el('span', {}, L(`تحصيلات ميعادها في الفترة (${coll.length} فاتورة)`, `Collections due (${coll.length})`)), el('b', {class: 'good'}, '+ ' + F(collT))),
+        lateT > 1 ? el('label', {class: 'pln-row pln-chk'}, el('span', {}, lt, ' ' + L(`احسب الفلوس المتأخرة عند العملاء كمان (${F(lateT)})`, `Count overdue too (${F(lateT)})`)), el('b', {}, st.late ? '+ ' + F(lateT) : '—')) : '',
+        el('div', {class: 'pln-row'}, el('span', {}, L('مصروفات ثابتة', 'Fixed expenses')), el('b', {class: 'bad'}, '- ' + F(fxT + fxLate))),
+        el('div', {class: 'pln-row'}, el('span', {}, L(`هتدفع كام للموردين من القديم؟ (عليك ${F(owed)})`, `Old payables to pay (owed ${F(owed)})`)), oi),
+        el('div', {class: 'pln-row'}, el('span', {}, L('تمن الشغل الجاي', 'Cost of the plan')), el('b', {class: 'bad'}, '- ' + F(pC))),
+        el('div', {class: 'pln-mut'}, L('الفلوس اللي طالعة بتتوزع على أيام الفترة بالتساوي، والتحصيلات في ميعاد كل فاتورة.', 'Outgoings spread evenly; collections on due dates.')));
+      cash.replaceChildren(card('4. ' + L('فلوسك هتكفي؟', 'Will cash cover it?'), vd,
+        el('div', {class: 'pln-row pln-end'}, el('span', {}, L(`هيفضل معاك يوم ${FD(b)}`, `Left on ${FD(b)}`)), el('b', {class: end < 0 ? 'bad' : 'good'}, F(end))), how));
+      // 5. who owes whom (real balances)
+      const ours = [], theirs = [];
+      D.balances.forEach((r) => { if (Math.abs(r.balance) < 1 || r.kind === 'بنك/خزنة' || r.kind === 'سلف') return; const isC = r.kind === 'عميل';
+        if ((isC && r.balance > 0) || (!isC && r.balance < 0)) ours.push({n: r.name, v: Math.abs(r.balance), c: isC, tag: isC ? '' : L('مدفوع مقدم', 'prepaid')});
+        else theirs.push({n: r.name, v: Math.abs(r.balance), c: isC, tag: isC ? L('رصيد ليهم', 'credit') : ''}); });
+      ours.sort((x, y) => y.v - x.v); theirs.sort((x, y) => y.v - x.v);
+      const one = (o) => el('div', {class: 'pln-row' + (o.c ? ' pln-link' : ''), on: o.c ? () => { location.hash = '#customers/' + encodeURIComponent(o.n); } : null}, el('span', {}, o.n + (o.tag ? ' (' + o.tag + ')' : '')), el('span', {}, F(o.v)));
+      const col = (t, rs, cls) => el('div', {class: 'pln-col'}, el('div', {class: 'pln-ct ' + cls}, t, el('b', {}, F(sum(rs, (o) => o.v)))), rs.length ? el('details', {class: 'pln-det'}, el('summary', {}, L(`مين؟ (${rs.length})`, `Who? (${rs.length})`)), rs.map(one)) : '');
+      bl.replaceChildren(card('5. ' + L('لينا وعلينا (النهارده)', 'Who owes whom (today)'), el('div', {class: 'pln-2'}, col(L('لينا عند', 'Owed to us'), ours, 'good'), col(L('علينا لـ', 'We owe'), theirs, 'bad'))));
+    }
+    drawHead(); drawEd(); calc(); }
+  return {view};
+})();
+if (D.trips && D.role === 'admin') MODS.plan = {icon: '🧭', t: ['الخطة والتوقع', 'Plan & forecast'], sub: () => L('اللي حصل + اللي جاي — وفلوسك تكفي؟', 'Actual + plan — will cash cover it?'), list(box) { PLN.view(box); }};
 applyLang(); setupBell(); route();
 }
 </script>
