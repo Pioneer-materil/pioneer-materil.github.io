@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261228153852">
+<meta name="dv" content="20261228165515">
 <meta name="theme-color" content="#0b5a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -354,6 +354,9 @@ html.dark .co .cgo{color:#0e1621}
 .pln-res{font-weight:700;color:var(--brand2)}
 .pln-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .pln-ct{display:flex;justify-content:space-between;font-weight:700;font-size:15px;padding:4px 0 6px;border-bottom:2px solid var(--line)}
+
+.npr-tb td,.npr-tb th{padding:6px 7px;font-size:13px}
+.npr-tb .npr-s{display:block;color:var(--muted);font-size:11.5px;line-height:1.3}
 </style>
 </head>
 <body>
@@ -3704,13 +3707,231 @@ const PLN = (() => {
       const go2 = (f) => async () => { mnu.remove(); try { await f(); } catch (e) { alert(L('حصلت مشكلة في التنزيل: ', 'Download failed: ') + e.message); } };
       mnu.append(el('div', {style: 'padding:8px 12px;font-size:12.5px;color:#6b7a8c;border-bottom:1px solid #e3efe6'}, L('بينزل الخطة زي ما هي قدامك', 'Downloads the plan as shown')),
         el('button', {type: 'button', on: go2(() => accPdf(null, S.slice(1), title, kpiCardsHTML(S[0].rows)))}, '📄 PDF'), el('button', {type: 'button', on: go2(() => accXlsx(null, S, title))}, '📊 Excel'),
-        el('button', {type: 'button', on: go2(() => accPptx(null, S, title))}, '📽️ PowerPoint'), el('button', {type: 'button', on: go2(() => accImgs(null, S, title))}, '🖼️ ' + L('صور', 'Images')));
+        el('button', {type: 'button', on: go2(() => accPptx(null, S, title))}, '📽️ PowerPoint'), el('button', {type: 'button', on: go2(() => accImgs(null, S, title))}, '🖼️ ' + L('صور', 'Images')),
+        el('div', {style: 'padding:8px 12px;font-size:12.5px;color:#6b7a8c;border-top:1px solid #e3efe6'}, L('للعرض على حد (على ورق الشركة):', 'To present (company paper):')),
+        el('button', {type: 'button', on: go2(() => pres())}, '📑 ' + L('تقرير اللي اتعمل والمقترح', 'Report: done + proposal')));
       document.body.append(mnu); setTimeout(() => document.addEventListener('click', () => mnu.remove(), {once: true}), 0); }
+    // ---- presentation copy: company paper, no dashboard marks (what we did + what we propose) ----
+    function pres() { const w = window.open('', '_blank'); if (!w) throw new Error(L('افتح النوافذ المنبثقة', 'allow pop-ups'));
+      const X = (s) => xesc(String(s == null ? '' : s)); const N = (v) => F(Math.round(v || 0)); const PR = (v) => iso((Math.round((v || 0) * 100) / 100).toLocaleString('en-US'));
+      const g = D.group; const nm = (n) => (g === 'cem' || g === 'sen') ? String(n || '').replace(/\s*\((أسمنت|سن)\)\s*$/, '') : String(n || '');
+      const what = g === 'cem' ? 'الأسمنت' : g === 'sen' ? 'السن والرمل' : 'مواد البناء';
+      const QU = (q, u) => FQ(q) + ' ' + UN[u]();
+      const byU = (list) => { const o = {}; list.forEach((r) => { const t = o[r.u] || (o[r.u] = {q: 0, v: 0, c: 0}); t.q += r.q; t.v += r.v; t.c += r.c; }); return o; };
+      const qTxt = (o) => Object.keys(o).map((u) => QU(o[u].q, u)).join(' + ') || '—';
+      const tot = (o, k) => sum(Object.values(o), (x) => x[k]);
+      // what we did — by customer and station
+      const mp = new Map(); (M.A.rs || []).forEach((r) => { const k = r.cu + '|' + (r.st || ''); const o = mp.get(k) || {cu: r.cu, st: r.st || '', u: baseU(r.cu), q: 0, v: 0, c: 0}; o.q += r.q || 0; o.v += r.a || 0; o.c += cost(r); mp.set(k, o); });
+      const ct = {}; mp.forEach((o) => { ct[o.cu] = (ct[o.cu] || 0) + o.v; });
+      const act = [...mp.values()].filter((o) => o.q > 0).sort((x, y) => (ct[y.cu] - ct[x.cu]) || (x.cu < y.cu ? -1 : x.cu > y.cu ? 1 : 0) || (y.v - x.v));
+      const plan = M.lines.filter((o) => o.l.cu && o.x.q > 0).map((o) => ({cu: o.l.cu, st: o.l.st || '', u: o.x.u, q: o.x.q, n: o.l.u === 'n' ? +o.l.q || 0 : 0, sp: +o.l.sp || 0, pp: +o.l.pp || 0, v: o.s, c: o.c}));
+      const AU = byU(act), PU = byU(plan), TU = byU([...act, ...plan]);
+      const th = (cells) => '<tr>' + cells.map((c) => `<th${c[1] ? ` class="${c[1]}"` : ''}>${X(c[0])}</th>`).join('') + '</tr>';
+      const td = (cells, cls) => `<tr${cls ? ` class="${cls}"` : ''}>` + cells.map((c) => `<td${c[1] ? ` class="${c[1]}"` : ''}>${X(c[0])}</td>`).join('') + '</tr>';
+      const totRows = (o, n0) => Object.keys(o).map((u) => td([['', 'c'], [Object.keys(o).length > 1 ? 'الإجمالي (' + UN[u]() + ')' : 'الإجمالي'], ...Array(n0).fill(['']), [QU(o[u].q, u), 'q'], [o[u].q ? PR(o[u].v / o[u].q) : '', 'v'], [N(o[u].v), 'v'], [N(o[u].c), 'v cost'], [N(o[u].v - o[u].c), 'v cost']], 'tot')).join('');
+      let body = '';
+      const kp = (lbl, o, sub) => `<div><span>${X(lbl)}</span><b>${X(N(tot(o, 'v')))}</b><small>${X(qTxt(o))}${sub ? ' — ' + X(sub) : ''}</small><small class="cost">المكسب: ${X(N(tot(o, 'v') - tot(o, 'c')))}</small></div>`;
+      body += '<div class="kp">' + (act.length ? kp('ما تم تنفيذه (جنيه)', AU) : '') + (plan.length ? kp('المقترح (جنيه)', PU) : '') + kp('إجمالي الفترة المتوقع (جنيه)', TU) + '</div>';
+      if (act.length) { body += `<h3>أولاً: ما تم تنفيذه <small>من ${X(FD(M.a))} إلى ${X(FD(M.aTo))}</small></h3><table><thead>${th([['م', 'c'], ['العميل'], ['المحطة'], ['الكمية', 'q'], ['سعر البيع', 'v'], ['القيمة', 'v'], ['التكلفة', 'v cost'], ['المكسب', 'v cost']])}</thead><tbody>`
+        + act.map((o, i) => td([[i + 1, 'c'], [nm(o.cu)], [o.st], [QU(o.q, o.u), 'q'], [PR(o.v / o.q), 'v'], [N(o.v), 'v'], [N(o.c), 'v cost'], [N(o.v - o.c), 'v cost']])).join('') + totRows(AU, 1) + '</tbody></table>'; }
+      if (plan.length) { body += `<h3>${act.length ? 'ثانياً' : 'أولاً'}: المقترح <small>من ${X(FD(M.pa))} إلى ${X(FD(M.b))}</small></h3><table><thead>${th([['م', 'c'], ['العميل'], ['المحطة'], ['الكمية', 'q'], ['سعر البيع', 'v'], ['القيمة', 'v'], ['التكلفة', 'v cost'], ['المكسب', 'v cost']])}</thead><tbody>`
+        + plan.map((o, i) => td([[i + 1, 'c'], [nm(o.cu)], [o.st], [QU(o.q, o.u) + (o.n ? ` (${o.n} نقلة)` : ''), 'q'], [PR(o.sp), 'v'], [N(o.v), 'v'], [N(o.c), 'v cost'], [N(o.v - o.c), 'v cost']])).join('') + totRows(PU, 1) + '</tbody></table>'; }
+      if (act.length && plan.length) { body += `<h3>ثالثاً: إجمالي الفترة <small>من ${X(FD(M.a))} إلى ${X(FD(M.b))}</small></h3><table><thead>${th([['البند'], ['الكمية', 'q'], ['القيمة', 'v'], ['التكلفة', 'v cost'], ['المكسب', 'v cost']])}</thead><tbody>`
+        + [['ما تم تنفيذه', AU], ['المقترح', PU]].map(([t, o]) => td([[t], [qTxt(o), 'q'], [N(tot(o, 'v')), 'v'], [N(tot(o, 'c')), 'v cost'], [N(tot(o, 'v') - tot(o, 'c')), 'v cost']])).join('')
+        + td([['الإجمالي المتوقع'], [qTxt(TU), 'q'], [N(tot(TU, 'v')), 'v'], [N(tot(TU, 'c')), 'v cost'], [N(tot(TU, 'v') - tot(TU, 'c')), 'v cost']], 'tot') + '</tbody></table>'; }
+      if (!act.length && !plan.length) body += '<p class="nt">مفيش شغل في الفترة دي ولا سطور في المقترح.</p>';
+      body += '<div class="nt">• الأسعار والقيم بالجنيه المصري وغير شاملة ضريبة القيمة المضافة.' + (plan.length ? '<br>• أرقام المقترح تقديرية وقابلة للتعديل حسب التنفيذ الفعلي.' : '') + '</div>';
+      const dd = isoD(today).split('-'); const fdn = (s) => FD(s).replace(/\//g, '-');
+      const title = `تقرير توريدات ${what} ${fdn(M.a)} إلى ${fdn(M.b)}`;
+      w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${X(title)}</title>
+<style>
+@page{size:A4 portrait;margin:9mm}*{box-sizing:border-box}body{margin:0;padding:64px 0 10px;background:#e9efea;font-family:Cairo,'Segoe UI',Tahoma,'Geeza Pro',Arial,sans-serif;color:#1d2a3a}
+.page{background:#fff;width:794px;margin:0 auto 20px;padding:22px 26px 14px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
+@media print{body{background:#fff;padding:0!important}.page{margin:0;padding:0;width:auto;box-shadow:none;zoom:1!important}}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{display:flex;align-items:center;gap:12px}.brand svg{width:150px;height:auto;display:block}
+.brand .ar{font-weight:800;color:#033c1e;font-size:15.5px;line-height:1.3}.brand .ar small{display:block;font-weight:600;color:#5d7363;font-size:11px}
+.doc{background:#0b5a2e;color:#fff;border-radius:10px;padding:9px 18px;text-align:center;min-width:230px}.doc .h{font-size:18px;font-weight:800;line-height:1.4}.doc .s{font-size:12px;color:#d7ecdc}.doc .d{font-size:11.5px;margin-top:2px}
+.rule{height:4px;background:#0b5a2e;margin:10px 0 2px;border-radius:2px}.rule2{height:2px;background:#e8a33d;margin-bottom:12px}
+.kp{display:flex;gap:10px;margin-bottom:6px}.kp div{flex:1;border:1.5px solid #cfe3d5;border-radius:10px;padding:8px 12px;background:#f6faf7}
+.kp span{display:block;font-size:11.5px;color:#4d6150}.kp b{display:block;font-size:18px;color:#033c1e;direction:ltr;text-align:right}.kp small{display:block;font-size:11px;color:#4d6150}
+h3{font-size:14px;color:#033c1e;margin:12px 0 5px;border-inline-start:5px solid #e8a33d;padding-inline-start:8px}h3 small{font-weight:600;color:#6b7a8c;font-size:11.5px;margin-inline-start:6px}
+table{width:100%;border-collapse:collapse;font-size:12px}th{background:#0b5a2e;color:#fff;padding:6px;text-align:start;font-weight:700}td{padding:4px 6px;border-bottom:1px solid #e3efe6}tr{break-inside:avoid}
+tbody tr:nth-child(even) td{background:#f8fbf8}td.v,th.v{text-align:left;direction:ltr;white-space:nowrap}td.q,th.q{text-align:left;white-space:nowrap}td.c,th.c{text-align:center;width:30px}td.c{color:#6b7a8c}
+tr.tot td{font-weight:800;background:#eaf3ec!important;border-top:2px solid #0b5a2e}
+.nt{font-size:11px;color:#4d6150;margin-top:8px;line-height:1.7}
+.sig{display:flex;justify-content:flex-end;margin-top:8px;break-inside:avoid}.sig .who{text-align:center;min-width:230px}.sig .co{font-weight:700;color:#033c1e;font-size:12.5px}.sig img{height:50px;display:block;margin:3px auto}.sig .nm{font-weight:800;font-size:13px}.sig .jt{font-size:11.5px;color:#6b7a8c}
+.ft{margin-top:10px;background:#0b5a2e;color:#fff;border-radius:8px;padding:7px 10px;text-align:center;font-size:11px}.ft .l{direction:ltr;unicode-bidi:isolate}.ft .sp{color:#9fc7ab;margin:0 8px}
+body.nocost .cost{display:none!important}#pzopt{font:bold 15px Tahoma,Arial;display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #0b5a2e;color:#0b5a2e;border-radius:10px;padding:8px 12px}#pzopt input{width:18px;height:18px}
+#pzback{flex-wrap:wrap;max-width:calc(100vw - 20px)}
+</style></head><body class="nocost"><div class="page">
+<div class="hd"><div class="brand">${logoClone(false).outerHTML}<div class="ar">بيونير لتوريدات مواد البناء<small>Pioneer Building Materials Supplies</small></div></div>
+<div class="doc"><div class="h">تقرير التوريدات والمقترح</div><div class="s">${X(what)} — من ${X(FD(M.a))} إلى ${X(FD(M.b))}</div><div class="d">التاريخ: <span dir="ltr">${dd[0]}/${dd[1]}/${dd[2]}</span></div></div></div>
+<div class="rule"></div><div class="rule2"></div>${body}
+<div class="sig"><div class="who"><div class="co">شركة بيونير لتوريدات مواد البناء</div><img src="${SIGIMG}" alt=""><div class="nm">باسم كمال حسن</div><div class="jt">مدير التشغيل</div></div></div>
+<div class="ft"><span>هاتف: <span class="l">010 6624 6487</span></span><span class="sp">|</span><span>البريد الإلكتروني: <span class="l">Bassem.kamal.hassan@hotmail.com</span></span><span class="sp">|</span><span>القاهرة – مصر</span></div>
+</div></body></html>`);
+      w.document.close(); addBack(w);
+      try { const d = w.document, bar = d.getElementById('pzback'); if (!bar) return;
+        const lb = d.createElement('label'); lb.id = 'pzopt'; const cb = d.createElement('input'); cb.type = 'checkbox'; cb.onchange = () => d.body.classList.toggle('nocost', !cb.checked); lb.append(cb, d.createTextNode('التكلفة والمكسب'));
+        const ib = d.createElement('button'); ib.textContent = '🖼️ صورة'; ib.onclick = () => presImg(w, ib, bar, title); bar.append(ib, lb);
+        const pg = d.querySelector('.page'); const fit = () => { const s = Math.min(1, ((w.innerWidth || 800) - 12) / 794); pg.style.zoom = s < 0.999 ? String(s) : ''; if (bar.style.display !== 'none') d.body.style.paddingTop = (bar.offsetHeight + 18) + 'px'; };
+        w.__pzFit = fit; fit(); w.addEventListener('resize', fit);
+        const pr = bar.querySelector('button.p'); if (pr) pr.addEventListener('click', () => { pg.style.zoom = ''; mirPrep(w); }, true);
+        new w.MutationObserver(() => { if (bar.style.display !== 'none') fit(); }).observe(bar, {attributes: true, attributeFilter: ['style']}); } catch (e) {} }
+    // brackets in pictures: swap them only on browsers that don't flip them by themselves in right-to-left text
+    function mirPrep(w) { try { const P = w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype; if (!P || P.__pzMir) return;
+      const mk = (dir) => { const c = w.document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.direction = dir; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '28px Arial'; x.fillStyle = '#000'; x.fillText('(', 8, 4); return x.getImageData(0, 0, 40, 40).data; };
+      const a = mk('rtl'), b = mk('ltr'); let same = true; for (let i = 3; i < a.length; i += 4) if (a[i] !== b[i]) { same = false; break; }
+      P.__pzMir = 1; if (!same) return; const MIR = {'(': ')', ')': '(', '[': ']', ']': '[', '«': '»', '»': '«'}; const f0 = P.fillText, s0 = P.strokeText;
+      P.fillText = function (t, ...q) { return f0.call(this, (typeof t === 'string' && t.length === 1 && MIR[t]) || t, ...q); }; P.strokeText = function (t, ...q) { return s0.call(this, (typeof t === 'string' && t.length === 1 && MIR[t]) || t, ...q); }; } catch (e) {} }
+    async function presImg(w, b, bar, title) { const d = w.document; const old = b.textContent; b.disabled = true; b.textContent = '⏳ بجهز الصورة...';
+      try { await pzLoad(w, 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => !!w.html2canvas);
+        mirPrep(w);
+        try { await d.fonts.ready; } catch (e) {}
+        bar.style.display = 'none'; const pg = d.querySelector('.page'); const sh = pg.style.boxShadow; pg.style.boxShadow = 'none'; pg.style.zoom = ''; const bw = d.body.style.width; d.body.style.width = '820px'; await new Promise((r) => setTimeout(r, 150));
+        let cv; try { cv = await w.html2canvas(pg, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false}); } finally { pg.style.boxShadow = sh; d.body.style.width = bw; bar.style.display = ''; if (w.__pzFit) w.__pzFit(); }
+        const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.92)); const name = title.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.jpg';
+        const file = new w.File([blob], name, {type: 'image/jpeg'}); const url = w.URL.createObjectURL(blob);
+        b.disabled = false; b.textContent = '📤 حفظ / مشاركة الصورة';
+        b.onclick = async () => { try { if (w.navigator.canShare && w.navigator.canShare({files: [file]})) { await w.navigator.share({files: [file], title: name}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+          const a = d.createElement('a'); a.href = url; a.download = name; d.body.append(a); a.click(); a.remove(); };
+      } catch (e) { bar.style.display = ''; if (w.__pzFit) w.__pzFit(); b.disabled = false; b.textContent = old; try { w.alert('حصلت مشكلة في عمل الصورة: ' + e.message); } catch (e2) {} } }
     const hb = el('button', {type: 'button', class: 'tdl'}); hb._ana = dl; box.append(el('div', {class: 'anah', hidden: ''}, hb));
     drawHead(); drawEd(); calc(); }
   return {view};
 })();
 if (D.trips && D.role === 'admin') MODS.plan = {icon: '🧭', t: ['الخطة والتوقع', 'Plan & forecast'], sub: () => L('اللي حصل + اللي جاي — وفلوسك تكفي؟', 'Actual + plan — will cash cover it?'), list(box) { PLN.view(box); }};
+// ===== صافي مكسب النقلات (net profit per trip) — reads the real trips only, never changes any figure =====
+const NPR = (() => {
+  const KEY = () => 'pz_netp_v1_' + (D.group || 'all');
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY()) || 'null'); } catch (e) { return null; } };
+  const save = (s) => { try { localStorage.setItem(KEY(), JSON.stringify(s)); } catch (e) {} };
+  const CEMC = new Set((D.groups && D.groups.cust) || []);
+  const isCem = (cu) => CEMC.has(cu);
+  const T = () => D.trips || [];
+  const VAT = 0.14;
+  const UN = {m: () => L('م³', 'm³'), t: () => L('طن', 't')};
+  const uOf = (r) => isCem(r.cu) ? 't' : 'm';
+  const FQ = (x) => (Math.round((+x || 0) * 10) / 10).toLocaleString('en-US');
+  const P2 = (x) => iso((Math.round((+x || 0) * 100) / 100).toLocaleString('en-US'));
+  const dI = (s) => new Date(s + 'T00:00:00');
+  const ad = (s, n) => isoD(addDays(dI(s), n));
+  const tISO = () => isoD(today);
+  function range(st) { const t = tISO(), y = today.getFullYear(), m = today.getMonth();
+    if (st.per === 'w') { const a = ad(t, -((today.getDay() + 1) % 7)); return [a, ad(a, 6)]; }
+    if (st.per === 'p') return [isoD(new Date(y, m - 1, 1)), isoD(new Date(y, m, 0))];
+    if (st.per === 'c' && st.from && st.to && st.from <= st.to) return [st.from, st.to];
+    return [isoD(new Date(y, m, 1)), isoD(new Date(y, m + 1, 0))]; }
+  // a stone trip whose crusher ticket isn't linked yet: price the stone at the last crusher price used for that station
+  let kpIdx = null;
+  const kpFor = (r) => { if (!kpIdx) { kpIdx = new Map(); T().filter((x) => (x.ka || 0) > 0 && x.kp).sort((a, b) => a.d < b.d ? -1 : 1).forEach((x) => { kpIdx.set('ks|' + x.kz + '|' + x.st, x.kp); kpIdx.set('k|' + x.kz, x.kp); kpIdx.set('s|' + x.st, x.kp); kpIdx.set('a', x.kp); }); }
+    return (r.kz && (kpIdx.get('ks|' + r.kz + '|' + r.st) || kpIdx.get('k|' + r.kz))) || kpIdx.get('s|' + r.st) || kpIdx.get('a') || 0; };
+  function calc(r, o) {
+    const q = r.q || 0, u = uOf(r); const sEx = r.a || 0, sVat = r.v || 0, sIn = sEx + sVat;
+    const miss = r.tt === 'Carrier' && !(r.ka > 0) && !isCem(r.cu) && r.kz !== 'توريد كامل'; const kEst = miss ? q * kpFor(r) : 0;
+    const tr = r.ta || 0, ka = (r.ka || 0) + kEst; const pEx = tr + ka;
+    const pVat = isCem(r.cu) ? (r.tt === 'Carrier' ? ka : pEx) * VAT : 0; const pIn = pEx + pVat;
+    const gross = sIn - pIn; const tax = gross > 0 ? gross * (+o.tax || 0) / 100 : 0;  // as he works it: profit = sale incl. − purchase incl., then tax % of that profit
+    const tons = u === 't' ? q : (o.expU === 't' ? q * (+o.mt || 0) : q); const exp = tons * (+o.exp || 0);
+    return {r, q, u, sEx, sVat, sIn, pEx, pVat, pIn, gross, tax, exp, net: gross - tax - exp, miss, kEst};
+  }
+  // station without the customer's name in front: «بيتر مكس ( العاصمة )» → «العاصمة»
+  const stShort = (r) => { const st = String(r.st || ''); const base = String(r.cu || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); let x = base && st.startsWith(base) ? st.slice(base.length) : st;
+    x = x.replace(/^\s*(أسمنت|اسمنت)\s*/, '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(); return x || st; };
+  const from = (r) => { const k = r.kz || (isCem(r.cu) ? r.mat : ''); return (r.su || '—') + (k && k !== r.su ? ' + ' + k : ''); };
+  const kv = (lbl, val, cls) => el('div', {class: 'pln-kv ' + (cls || '')}, el('span', {}, lbl), el('b', {}, val));
+  const row = (a, b, cls) => el('div', {class: 'pln-row' + (cls ? ' ' + cls : '')}, el('span', {}, a), el('b', {class: cls && /good|bad/.test(cls) ? cls : ''}, b));
+  const gc = (v) => v >= 0 ? 'good' : 'bad';
+  const qTxt = (o) => Object.keys(o).map((u) => FQ(o[u]) + ' ' + UN[u]()).join(' + ') || '—';
+
+  function view(box) {
+    const st = Object.assign({per: 'm', from: '', to: '', cu: '', su: '', tax: 14, exp: 10, expU: 'm', mt: 1.5}, load() || {});
+    const store = () => save(st);
+    const head = el('div'), sumB = el('div'), grpB = el('div'), listB = el('div');
+    box.append(el('div', {class: 'pln-note'}, '💰 ' + L('هنا بتشوف صافي مكسب كل نقلة حقيقية بعد الضرايب والمصاريف. للعرض بس، مفيش أي رقم بيتغيّر.', 'Net profit of each real trip — view only.')), head, sumB, grpB, listB);
+    let R = [];
+    const per = () => range(st);
+    function drawHead() { const P = [['w', L('الأسبوع ده', 'This week')], ['m', L('الشهر ده', 'This month')], ['p', L('الشهر اللي فات', 'Last month')], ['c', L('من … إلى …', 'Custom')]];
+      const chips = el('div', {class: 'pln-chips'}, P.map(([k, t]) => el('button', {type: 'button', class: 'pln-chip' + (st.per === k ? ' on' : ''), 'aria-pressed': st.per === k ? 'true' : 'false', on: () => { st.per = k; store(); drawHead(); calcAll(); }}, t)));
+      const kids = [chips];
+      if (st.per === 'c') { const f = el('input', {type: 'date', value: st.from || ''}), t2 = el('input', {type: 'date', value: st.to || ''});
+        const ch = () => { st.from = f.value; st.to = t2.value; store(); calcAll(); }; f.addEventListener('change', ch); t2.addEventListener('change', ch);
+        kids.push(el('div', {class: 'pln-dates'}, el('label', {}, L('من ', 'From '), f), el('label', {}, L('إلى ', 'To '), t2))); }
+      const [a, b] = per(); const inP = T().filter((r) => r.d >= a && r.d <= b && r.q);
+      const sel = (opts, val, ph, on) => { const s = el('select', {}); s.append(el('option', {value: ''}, ph)); opts.forEach((o) => s.append(el('option', {value: o}, o))); if (val && !opts.includes(val)) s.append(el('option', {value: val}, val)); s.value = val || ''; s.addEventListener('change', () => on(s.value)); return s; };
+      kids.push(el('div', {class: 'pln-r'}, sel(uniq(inP.map((r) => r.cu)).sort(), st.cu, L('كل العملاء', 'All customers'), (v) => { st.cu = v; store(); calcAll(); }),
+        sel(uniq(inP.map((r) => r.su).filter(Boolean)).sort(), st.su, L('كل الموردين', 'All suppliers'), (v) => { st.su = v; store(); calcAll(); })));
+      const num = (val, w, on) => { const n = el('input', {type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: val, style: `width:${w}px`}); n.addEventListener('input', () => { on(n.value === '' ? 0 : +n.value); store(); calcAll(); }); return n; };
+      const hasStone = !inP.length || inP.some((r) => !isCem(r.cu));
+      const uSel = el('select', {}, el('option', {value: 'm'}, L('على المتر في السن', 'per m³ (stone)')), el('option', {value: 't'}, L('على الطن (السن يتحوّل لطن)', 'per ton (stone converted)'))); uSel.value = st.expU; uSel.addEventListener('change', () => { st.expU = uSel.value; store(); drawHead(); calcAll(); });
+      const set = el('details', {class: 'pln-pr'}, el('summary', {}, L(`⚙️ الحسبة: ${st.tax}% ضرايب من المكسب + ${st.exp} جنيه مصاريف ${hasStone && st.expU === 'm' ? 'على المتر/الطن' : 'على الطن'} (دوس تغيّر)`, 'Settings')),
+        el('div', {class: 'pln-r'}, el('label', {}, L('ضرايب من المكسب %', 'Tax on profit %'), num(st.tax, 70, (v) => { st.tax = v; })), el('label', {}, L('مصاريف (جنيه)', 'Expenses (EGP)'), num(st.exp, 70, (v) => { st.exp = v; }))),
+        hasStone ? el('div', {class: 'pln-r'}, uSel, st.expU === 't' ? el('label', {}, L('المتر = ', '1 m³ = '), num(st.mt, 70, (v) => { st.mt = v; }), L(' طن', ' t')) : '') : '');
+      kids.push(set, el('div', {class: 'pln-mut'}, L(`الفترة من ${FD(a)} إلى ${FD(b)}`, `Period ${FD(a)} → ${FD(b)}`)));
+      head.replaceChildren(el('div', {class: 'board pln-c'}, ...kids)); }
+
+    function calcAll() { const [a, b] = per();
+      R = T().filter((r) => r.d >= a && r.d <= b && r.q && (!st.cu || r.cu === st.cu) && (!st.su || r.su === st.su)).map((r) => calc(r, st))
+        .sort((x, y) => x.r.d === y.r.d ? (String(y.r.bon || '') < String(x.r.bon || '') ? -1 : 1) : (x.r.d < y.r.d ? 1 : -1));
+      drawSum(); drawGrp(); drawList(); }
+    const tot = (rs, k) => sum(rs, (x) => x[k]);
+    const qBy = (rs) => { const o = {}; rs.forEach((x) => { o[x.u] = (o[x.u] || 0) + x.q; }); return o; };
+    function drawSum() { const n = tot(R, 'net'), mi = R.filter((x) => x.miss).length;
+      const kids = [el('h3', {class: 'pln-h'}, L('الفترة كلها', 'Whole period')),
+        el('div', {class: 'pln-g3'}, kv(L('عدد النقلات', 'Trips'), String(R.length)), kv(L('الكمية', 'Qty'), qTxt(qBy(R))), kv(L('صافي المكسب', 'Net profit'), F(n), gc(n))),
+        el('div', {class: 'pln-g3', style: 'margin-top:6px'}, kv(L('البيع شامل', 'Sales incl. VAT'), F(tot(R, 'sIn'))), kv(L('الشراء شامل', 'Purchases incl. VAT'), F(tot(R, 'pIn'))), kv(L('المكسب قبل الخصم', 'Before deductions'), F(tot(R, 'gross')), gc(tot(R, 'gross')))),
+        el('div', {class: 'pln-mut'}, L(`اتخصم: ضرايب ${F(tot(R, 'tax'))} + مصاريف ${F(tot(R, 'exp'))}`, `Deducted: tax ${F(tot(R, 'tax'))} + expenses ${F(tot(R, 'exp'))}`) + (R.length ? L(` — يعني ${P2(n / R.length)} للنقلة في المتوسط`, ` — avg ${P2(n / R.length)} per trip`) : ''))];
+      if (mi) kids.push(el('div', {class: 'pln-mut', style: 'color:#9b6a00'}, '⚠️ ' + L(`${mi} نقلة لسه مش مربوطة بتذكرة الكسارة (عليها ⚠️)، فحسبت تمن السن فيها بآخر سعر لنفس الكسارة.`, `${mi} trips have no crusher ticket yet; stone priced at the last crusher price.`)));
+      sumB.replaceChildren(el('div', {class: 'board pln-c'}, ...kids)); }
+    const units = () => uniq(R.map((x) => x.u));
+    const qCol = () => { const us = units(); return us.length === 1 ? L(`الكمية (${UN[us[0]]()})`, `Qty (${UN[us[0]]()})`) : L('الكمية', 'Qty'); };
+    function grpTable(key) { const m = new Map(); R.forEach((x) => { const k = key(x); const o = m.get(k) || {n: k, c: 0, q: 0, net: 0}; o.c++; o.q += x.q; o.net += x.net; m.set(k, o); });
+      const rs = [...m.values()].sort((a, b) => b.net - a.net).map((o) => ({n: o.n, c: o.c, q: o.q, net: Math.round(o.net), pu: o.q ? o.net / o.q : 0}));
+      return table([{h: L('الاسم', 'Name'), k: 'n', t: 1}, {h: L('النقلات', 'Trips'), k: 'c', u: 'n'}, {h: qCol(), k: 'q', d: 1, u: 'n'}, {h: L('صافي المكسب', 'Net profit'), k: 'net', u: 'n', neg: 1}, {h: L('صافي للمتر/الطن', 'Net per unit'), k: 'pu', d: 1, u: 'n', neg: 1}], rs,
+        {n: L('الإجمالي', 'Total'), c: R.length, q: sum(R, (x) => x.q), net: Math.round(tot(R, 'net')), pu: sum(R, (x) => x.q) ? tot(R, 'net') / sum(R, (x) => x.q) : 0}); }
+    function drawGrp() { if (!R.length) { grpB.replaceChildren(); return; }
+      grpB.replaceChildren(el('div', {class: 'board pln-c'}, el('h3', {class: 'pln-h'}, L('مين كسّبك أكتر؟', 'Who earned you most?')),
+        el('details', {class: 'pln-det'}, el('summary', {}, L('حسب العميل', 'By customer')), grpTable((x) => x.r.cu)),
+        el('details', {class: 'pln-det'}, el('summary', {}, L('حسب المورد', 'By supplier')), grpTable((x) => from(x.r))))); }
+    function showTrip(x) { const r = x.r; document.querySelectorAll('#nprmodal').forEach((n) => n.remove());
+      const m = el('div', {id: 'nprmodal', class: 'modal'}); m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
+      m.append(el('div', {class: 'mbox dbox'}, el('div', {class: 'dhead'}, el('h3', {}, `${FD(r.d)}${r.bon ? ' · ' + L('بون ', 'ticket ') + r.bon : ''}`), el('button', {type: 'button', class: 'x', on: () => m.remove()}, '✕')),
+        el('div', {class: 'pln-mut'}, L('بعت لـ ', 'To '), el('b', {}, r.cu), r.st ? ' — ' + r.st : ''), el('div', {class: 'pln-mut'}, L('اشتريت من ', 'From '), el('b', {}, from(r)), ` · ${FQ(x.q)} ${UN[x.u]()}`),
+        row(L(`البيع شامل (${P2(x.sIn / x.q)} × ${FQ(x.q)})`, 'Sale incl. VAT'), F(x.sIn)),
+        row(L(`الشراء شامل (${P2(x.pIn / x.q)} × ${FQ(x.q)})`, 'Purchase incl. VAT'), F(x.pIn)),
+        row(L('المكسب (البيع − الشراء)', 'Profit (sale − purchase)'), F(x.gross), gc(x.gross)),
+        row(L(`ضرايب ${st.tax}% من المكسب`, `Tax ${st.tax}% of profit`), '− ' + F(x.tax)),
+        row(L(`مصاريف ${st.exp} جنيه × ${FQ(x.u === 't' || st.expU !== 't' ? x.q : x.q * st.mt)} ${x.u === 't' || st.expU === 't' ? 'طن' : 'م³'}`, 'Expenses'), '− ' + F(x.exp)),
+        row(L('صافي المكسب', 'Net profit'), F(x.net), 'pln-end ' + gc(x.net)),
+        x.kEst ? el('div', {class: 'pln-mut', style: 'color:#9b6a00'}, '⚠️ ' + L(`النقلة دي مش مربوطة بتذكرة الكسارة، فتمن السن فيها (${F(x.kEst)}) متحسوب بآخر سعر لنفس الكسارة.`, '')) : ''));
+      document.body.append(m); }
+    function drawList() { if (!R.length) { listB.replaceChildren(el('div', {class: 'board pln-c'}, el('div', {class: 'pln-mut'}, L('مفيش نقلات في الفترة دي.', 'No trips in this period.')))); return; }
+      const mixed = units().length > 1;
+      const cols = [{h: L('التاريخ', 'Date'), k: 'dd', t: 1}, {h: L('بعت لـ', 'Sold to'), k: 'cu', t: 1}, {h: L('اشتريت من', 'Bought from'), k: 'fr', t: 1},
+        {h: qCol(), k: 'q', d: 1, u: 'n'}].concat(mixed ? [{h: L('الوحدة', 'Unit'), k: 'un', t: 1}] : []).concat([{h: L('سعر البيع شامل', 'Sale incl.'), k: 'sp', d: 1, u: 'n'}, {h: L('سعر الشراء شامل', 'Buy incl.'), k: 'pp', d: 1, u: 'n'}, {h: L('صافي المكسب', 'Net profit'), k: 'net', u: 'n', neg: 1}]);
+      const two = (a1, a2) => el('div', {}, el('div', {}, a1), a2 ? el('small', {class: 'npr-s'}, a2) : '');
+      const rows = R.map((x) => ({_x: x, d: x.r.d, dd: FD(x.r.d).slice(0, 5), cu: two(x.r.cu, stShort(x.r)), fr: two((x.r.su || '—') + (x.miss ? ' ⚠️' : ''), (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) !== x.r.su ? (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) : ''), q: Math.round(x.q * 10) / 10, un: UN[x.u](), sp: x.sIn / x.q, pp: x.pIn / x.q, net: Math.round(x.net)}));
+      listB.replaceChildren(el('div', {class: 'board pln-c npr-tb'}, el('h3', {class: 'pln-h'}, L(`النقلات (${R.length}) — دوس على أي سطر تشوف الحسبة`, `Trips (${R.length}) — tap a row for the calculation`)),
+        table(cols, rows, {dd: L('الإجمالي', 'Total'), q: mixed ? null : Math.round(sum(R, (x) => x.q) * 10) / 10, net: Math.round(tot(R, 'net'))}, (r) => showTrip(r._x)))); }
+
+    // ⬇️ page download: the same figures as tables
+    function specs() { const T2 = (title, head, num, rows, grp) => ({title, grp: grp || title, head, num, raw: rows, rows: rows.map((r) => r.map((v, i) => num[i] && typeof v === 'number' ? F(v) : String(v == null ? '' : v))), cls: rows.map(() => '')});
+      const [a, b] = per(); const n = tot(R, 'net');
+      const S = [T2(L('الملخص', 'Summary'), [L('البند', 'Item'), L('القيمة', 'Value')], [0, 1], [[L('عدد النقلات', 'Trips'), R.length], [L('الكمية', 'Qty'), qTxt(qBy(R))], [L('البيع شامل', 'Sales incl.'), Math.round(tot(R, 'sIn'))], [L('الشراء شامل', 'Purchases incl.'), Math.round(tot(R, 'pIn'))], [L('المكسب قبل الخصم', 'Before deductions'), Math.round(tot(R, 'gross'))], [L(`ضرايب ${st.tax}% من المكسب`, 'Tax'), Math.round(tot(R, 'tax'))], [L(`مصاريف ${st.exp} جنيه`, 'Expenses'), Math.round(tot(R, 'exp'))], [L('صافي المكسب', 'Net profit'), Math.round(n)]])];
+      S.push(T2(L('النقلات', 'Trips'), [L('التاريخ', 'Date'), L('البون', 'Ticket'), L('العميل', 'Customer'), L('المحطة', 'Station'), L('اشتريت من', 'Bought from'), L('الكمية', 'Qty'), L('الوحدة', 'Unit'), L('سعر البيع شامل', 'Sale incl.'), L('سعر الشراء شامل', 'Buy incl.'), L('البيع شامل', 'Sales incl.'), L('الشراء شامل', 'Purchases incl.'), L('قبل الخصم', 'Before'), L('ضرايب', 'Tax'), L('مصاريف', 'Expenses'), L('صافي المكسب', 'Net')], [0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+        R.map((x) => [FD(x.r.d), x.r.bon || '', x.r.cu, x.r.st || '', from(x.r) + (x.miss ? ' ⚠️' : ''), Math.round(x.q * 10) / 10, UN[x.u](), Math.round(x.sIn / x.q * 100) / 100, Math.round(x.pIn / x.q * 100) / 100, Math.round(x.sIn), Math.round(x.pIn), Math.round(x.gross), Math.round(x.tax), Math.round(x.exp), Math.round(x.net)])));
+      return {S, title: L('صافي مكسب النقلات', 'Net profit per trip') + ' — ' + L(`من ${FD(a)} إلى ${FD(b)}`, `${FD(a)} → ${FD(b)}`)}; }
+    function dl(btn) { document.querySelectorAll('.dlmenu').forEach((x) => x.remove()); const {S, title} = specs();
+      const r = btn.getBoundingClientRect(); const mnu = el('div', {class: 'dlmenu', style: `bottom:${innerHeight - r.top + 6}px;${LANG === 'ar' ? 'left' : 'right'}:12px`});
+      const go2 = (f) => async () => { mnu.remove(); try { await f(); } catch (e) { alert(L('حصلت مشكلة في التنزيل: ', 'Download failed: ') + e.message); } };
+      mnu.append(el('div', {style: 'padding:8px 12px;font-size:12.5px;color:#6b7a8c;border-bottom:1px solid #e3efe6'}, L('بينزل كل نقلات الفترة بالحسبة', 'All trips of the period')),
+        el('button', {type: 'button', on: go2(() => accXlsx(null, S, title))}, '📊 Excel'), el('button', {type: 'button', on: go2(() => accPdf(null, S, title))}, '📄 PDF'));
+      document.body.append(mnu); setTimeout(() => document.addEventListener('click', () => mnu.remove(), {once: true}), 0); }
+    const hb = el('button', {type: 'button', class: 'tdl'}); hb._ana = dl; box.append(el('div', {class: 'anah', hidden: ''}, hb));
+    drawHead(); calcAll(); }
+  return {view};
+})();
+if (D.trips && D.role === 'admin') MODS.netp = {icon: '💰', t: ['صافي مكسب النقلات', 'Net profit per trip'], sub: () => L('كل نقلة: اشتريت بكام وبعت بكام وكسبت كام صافي', 'Each trip: bought, sold, net profit'), list(box) { NPR.view(box); }};
 applyLang(); setupBell(); route();
 }
 </script>
