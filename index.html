@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261228172131">
+<meta name="dv" content="20261228194433">
 <meta name="theme-color" content="#0b5a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -3958,11 +3958,70 @@ const NPR = (() => {
       const W = [11, 10, 20, 22, 26, 10, 7, 13, 13, 11, 11, 15, 15, 15, 15, 14, 13, 13, 13, 15, 30];
       const blob = await sheetsBlob([[L('النقلات', 'Trips'), Rw, W]], new JSZip(), lg ? {data: lg.data, w: 150, h: 83} : null);
       shareFile(blob, (ttl + ' ' + sub).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.xlsx'); }
+    // PDF: the page turned sideways (A4 landscape) so every trip sits on ONE line; on phones the PDF is drawn here, also sideways
+    const isMob = () => { try { return matchMedia('(pointer:coarse)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent); } catch (e) { return false; } };
+    function mirFix(w) { try { const P = w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype; if (!P || P.__pzMir) return;
+      const mk = (dir) => { const c = w.document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.direction = dir; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '28px Arial'; x.fillStyle = '#000'; x.fillText('(', 8, 4); return x.getImageData(0, 0, 40, 40).data; };
+      const a = mk('rtl'), b = mk('ltr'); let same = true; for (let i = 3; i < a.length; i += 4) if (a[i] !== b[i]) { same = false; break; }
+      P.__pzMir = 1; if (!same) return; const MIR = {'(': ')', ')': '(', '[': ']', ']': '[', '«': '»', '»': '«'}; const f0 = P.fillText, s0 = P.strokeText;
+      P.fillText = function (t, ...q) { return f0.call(this, (typeof t === 'string' && t.length === 1 && MIR[t]) || t, ...q); }; P.strokeText = function (t, ...q) { return s0.call(this, (typeof t === 'string' && t.length === 1 && MIR[t]) || t, ...q); }; } catch (e) {} }
+    function pdfNet() { const w = window.open('', '_blank'); if (!w) throw new Error(L('افتح النوافذ المنبثقة', 'allow pop-ups'));
+      const [a, b] = per(); const X = (v) => xesc(String(v == null ? '' : v)); const ttl = L('صافي مكسب النقلات', 'Net profit per trip'); const sub = L(`من ${FD(a)} إلى ${FD(b)}`, `${FD(a)} → ${FD(b)}`);
+      const H = ['م', L('التاريخ', 'Date'), L('البون', 'Ticket'), L('العميل', 'Customer'), L('المحطة', 'Station'), L('اشتريت من', 'Bought from'), L('الكمية', 'Qty'), L('سعر البيع شامل', 'Sale incl.'), L('سعر الشراء شامل', 'Buy incl.'), L('المكسب', 'Profit'), L(`ضرايب ${st.tax}%`, 'Tax'), L('مصاريف', 'Expenses'), L('صافي المكسب', 'Net')];
+      const NUM = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1];
+      const td = (v, i, cls) => `<td class="${i === 6 ? 'q' : NUM[i] ? 'v' : ''}${cls ? ' ' + cls : ''}">${X(v)}</td>`;
+      const rowH = (x, k) => '<tr>' + [k + 1, FD(x.r.d), x.r.bon || '', x.r.cu, stShort(x.r), from(x.r) + (x.miss ? ' ⚠️' : ''), FQ(x.q) + ' ' + UN[x.u](), P2(x.sIn / x.q), P2(x.pIn / x.q), F(x.gross), F(x.tax), F(x.exp), F(x.net)]
+        .map((v, i) => td(v, i, i >= 9 && i !== 10 && i !== 11 ? (i === 12 || i === 9 ? (v.startsWith('-') ? 'neg' : (i === 12 ? 'net' : '')) : '') : '')).join('') + '</tr>';
+      const mixed = uniq(R.map((x) => x.u)).length > 1;
+      const totR = '<tr class="tot">' + ['', L('الإجمالي', 'Total'), '', '', '', '', mixed ? qTxt(qBy(R)) : FQ(sum(R, (x) => x.q)) + ' ' + UN[(R[0] || {u: 'm'}).u](), '', '', F(tot(R, 'gross')), F(tot(R, 'tax')), F(tot(R, 'exp')), F(tot(R, 'net'))].map((v, i) => td(v, i)).join('') + '</tr>';
+      const thead = '<thead><tr>' + H.map((h, i) => `<th class="${NUM[i] ? 'v' : ''}">${X(h)}</th>`).join('') + '</tr></thead>';
+      const CH = 30; let blocks = '';
+      for (let i = 0; i < R.length || i === 0; i += CH) { const part = R.slice(i, i + CH); const last = i + CH >= R.length;
+        blocks += `<div class="blk"><table>${thead}<tbody>${part.map((x, k) => rowH(x, i + k)).join('')}${last ? totR : ''}</tbody></table></div>`; if (!R.length) break; }
+      const n = tot(R, 'net'); const box = (l, v, c) => `<div class="b${c ? ' ' + c : ''}"><span>${X(l)}</span><b>${X(v)}</b></div>`;
+      const mi = R.filter((x) => x.miss).length;
+      const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${X(ttl + ' ' + sub)}</title><style>
+@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#1d2a3a;margin:0;font-size:10px;background:#fff}
+.wrap{padding:64px 10px 12px}@media print{.wrap{padding:0}}
+.hd{background:#033c1e;color:#fff;border-radius:10px;padding:10px 16px;display:flex;align-items:center;gap:16px;border-bottom:4px solid #e8a33d}.hd svg{width:120px;height:auto}.hd h1{margin:0;font-size:18px}.hd small{color:#cfe5d5;font-size:11px;display:block;margin-top:3px}
+.sm{display:flex;gap:6px;margin:8px 0 4px}.sm .b{flex:1;border:1.5px solid #cfe3d5;border-radius:8px;padding:5px 8px;background:#f6faf7}.sm span{display:block;font-size:9.5px;color:#4d6150}.sm b{display:block;font-size:12.5px;color:#033c1e;direction:ltr;text-align:right;white-space:nowrap}.sm .good b{color:#0b5a2e}.sm .bad b{color:#9b2c2c}
+.nt{font-size:9.5px;color:#4d6150;margin:2px 0 6px}
+.blk{break-inside:avoid;page-break-inside:avoid;margin-bottom:6px}
+table{width:100%;border-collapse:collapse}th{background:#0b5a2e;color:#fff;padding:4px 5px;text-align:start;font-size:9.5px;white-space:nowrap}
+td{padding:3px 5px;border-bottom:1px solid #e3efe6;white-space:nowrap}tbody tr:nth-child(even) td{background:#f8fbf8}
+.v{direction:ltr;text-align:left}td.q{text-align:left}td.net{font-weight:700;color:#0b5a2e}td.neg{font-weight:700;color:#9b2c2c}
+tr.tot td{font-weight:800;background:#eaf3ec!important;border-top:2px solid #0b5a2e}
+.ft{margin-top:8px;color:#8a97a8;font-size:10px;display:flex;justify-content:space-between;align-items:flex-end;direction:ltr;break-inside:avoid}.ft img{height:50px;width:auto}
+</style></head><body><div class="wrap">
+<div class="blk"><div class="hd">${logoClone(true).outerHTML}<div><h1>${X(ttl)}</h1><small>${X(sub)}</small></div></div>
+<div class="sm">${box(L('عدد النقلات', 'Trips'), String(R.length))}${box(L('الكمية', 'Qty'), qTxt(qBy(R)))}${box(L('البيع شامل', 'Sales incl.'), F(tot(R, 'sIn')))}${box(L('الشراء شامل', 'Purchases incl.'), F(tot(R, 'pIn')))}${box(L('المكسب من غير ضريبة', 'Profit ex VAT'), F(tot(R, 'gross')), gc(tot(R, 'gross')))}${box(L(`ضرايب ${st.tax}%`, 'Tax'), F(tot(R, 'tax')))}${box(L('مصاريف', 'Expenses'), F(tot(R, 'exp')))}${box(L('صافي المكسب', 'Net profit'), F(n), gc(n))}</div>
+<div class="nt">${X(L(`الحسبة: البيع من غير ضريبة − الشراء من غير ضريبة = المكسب، ناقص ${st.tax}% من المكسب، ناقص ${st.exp} جنيه على الطن، ناقص ${st.pct}% من البيع شامل = الصافي.`, ''))}${mi ? X(L(` ⚠️ ${mi} نقلة تمن السن فيها متقدّر بآخر سعر لنفس الكسارة.`, '')) : ''}</div></div>
+${blocks}
+<div class="ft"><span>Pioneer · ${X(FD(isoD(today)))}</span><img src="${SIGIMG}" alt=""></div>
+</div></body></html>`;
+      w.document.write(html); w.document.close(); addBack(w);
+      try { const d = w.document, bar = d.getElementById('pzback'), pr = bar && bar.querySelector('button.p'); if (!pr) return;
+        pr.onclick = () => { if (!isMob()) { w.print(); return; } pdfLand(w, pr, bar, ttl + ' ' + sub); }; } catch (e) {}
+      if (!isMob()) setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500); }
+    async function pdfLand(w, b, bar, title) { const d = w.document; const old = b.textContent; b.disabled = true; b.textContent = '⏳ ' + L('بجهز الـ PDF...', 'Making PDF...');
+      try { await pzLoad(w, 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => !!w.html2canvas);
+        await pzLoad(w, 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => !!(w.jspdf && w.jspdf.jsPDF)); mirFix(w);
+        bar.style.display = 'none'; const bw = d.body.style.width; d.body.style.width = '1100px'; await new Promise((r) => setTimeout(r, 150));
+        const pdf = new w.jspdf.jsPDF({orientation: 'l', unit: 'mm', format: 'a4'}); const PW = 297, PH = 210, M = 8, CW = PW - 2 * M; let y = M;
+        const items = [...d.querySelectorAll('.wrap > .blk, .wrap > .ft')];
+        try { for (const el0 of items) { const cv = await w.html2canvas(el0, {scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true}); const h = cv.height * CW / cv.width;
+            if (y + h > PH - M && y > M) { pdf.addPage('a4', 'l'); y = M; } pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', M, y, CW, Math.min(h, PH - 2 * M)); y += h + 2; } }
+        finally { d.body.style.width = bw; bar.style.display = ''; }
+        const blob = pdf.output('blob'); const name = title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf'; const file = new w.File([blob], name, {type: 'application/pdf'}); const url = w.URL.createObjectURL(blob);
+        b.disabled = false; b.textContent = '📤 ' + L('حفظ / مشاركة الـ PDF', 'Save / share PDF');
+        b.onclick = async () => { try { if (w.navigator.canShare && w.navigator.canShare({files: [file]})) { await w.navigator.share({files: [file], title: name}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+          const a2 = d.createElement('a'); a2.href = url; a2.download = name; d.body.append(a2); a2.click(); a2.remove(); };
+      } catch (e) { bar.style.display = ''; b.disabled = false; b.textContent = old; try { w.alert(L('حصلت مشكلة في عمل الـ PDF: ', 'PDF failed: ') + e.message); } catch (e2) {} } }
     function dl(btn) { document.querySelectorAll('.dlmenu').forEach((x) => x.remove()); const {S, title} = specs();
       const r = btn.getBoundingClientRect(); const mnu = el('div', {class: 'dlmenu', style: `bottom:${innerHeight - r.top + 6}px;${LANG === 'ar' ? 'left' : 'right'}:12px`});
       const go2 = (f) => async () => { mnu.remove(); try { await f(); } catch (e) { alert(L('حصلت مشكلة في التنزيل: ', 'Download failed: ') + e.message); } };
       mnu.append(el('div', {style: 'padding:8px 12px;font-size:12.5px;color:#6b7a8c;border-bottom:1px solid #e3efe6'}, L('بينزل كل نقلات الفترة بالحسبة', 'All trips of the period')),
-        el('button', {type: 'button', on: go2(() => xlsxF())}, '📊 ' + L('Excel بالمعادلات', 'Excel with formulas')), el('button', {type: 'button', on: go2(() => accPdf(null, S, title))}, '📄 PDF'));
+        el('button', {type: 'button', on: go2(() => xlsxF())}, '📊 ' + L('Excel بالمعادلات', 'Excel with formulas')), el('button', {type: 'button', on: go2(() => pdfNet())}, '📄 PDF'));
       document.body.append(mnu); setTimeout(() => document.addEventListener('click', () => mnu.remove(), {once: true}), 0); }
     const hb = el('button', {type: 'button', class: 'tdl'}); hb._ana = dl; box.append(el('div', {class: 'anah', hidden: ''}, hb));
     drawHead(); calcAll(); }
