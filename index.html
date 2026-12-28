@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261228143407">
+<meta name="dv" content="20261228153852">
 <meta name="theme-color" content="#0b5a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -3620,6 +3620,7 @@ const PLN = (() => {
       ed.replaceChildren(card('2. ' + L('هتعمل إيه في الفترة دي؟ (انت بتكتبها)', 'Your plan'), ...rows, st.lines.length ? '' : el('div', {class: 'pln-mut'}, L('لسه مفيش خطة. دوس «زوّد سطر» واكتب هتبعت قد إيه ولمين وهتجيبه من مين.', 'No plan yet.')), el('div', {class: 'pln-r'}, add, reset),
         el('div', {class: 'pln-mut'}, L('الأسعار بتتملا لوحدها من آخر نقلة (من غير ضريبة)، وتقدر تغيّرها.', 'Prices fill from the last trip; excl. VAT.')))); }
 
+    let M = {};
     function calc() { const {a, b, aTo, pa} = per(); const A = a <= aTo ? actual(a, aTo) : {byU: {}, cust: [], sup: [], kas: [], rs: []};
       // 1. actual
       const aS = sum(Object.values(A.byU), (o) => o.s), aC = sum(Object.values(A.byU), (o) => o.c);
@@ -3667,6 +3668,8 @@ const PLN = (() => {
         el('div', {class: 'pln-mut'}, L('الفلوس اللي طالعة بتتوزع على أيام الفترة بالتساوي، والتحصيلات في ميعاد كل فاتورة.', 'Outgoings spread evenly; collections on due dates.')));
       cash.replaceChildren(card('4. ' + L('فلوسك هتكفي؟', 'Will cash cover it?'), vd,
         el('div', {class: 'pln-row pln-end'}, el('span', {}, L(`هيفضل معاك يوم ${FD(b)}`, `Left on ${FD(b)}`)), el('b', {class: end < 0 ? 'bad' : 'good'}, F(end))), how));
+      M = {a, b, aTo, pa, A, aS, aC, pS, pC, U, pTrips, cash0, collT, coll, lateT, late: st.late, fxT: fxT + fxLate, owed, oldPay, end, low, lowD, room, need,
+        lines: st.lines.map((l) => { const x = lineQ(l); return {l, x, s: x.q * (+l.sp || 0), c: x.q * (+l.pp || 0)}; })};
       // 5. who owes whom (real balances)
       const ours = [], theirs = [];
       D.balances.forEach((r) => { if (Math.abs(r.balance) < 1 || r.kind === 'بنك/خزنة' || r.kind === 'سلف') return; const isC = r.kind === 'عميل';
@@ -3675,8 +3678,35 @@ const PLN = (() => {
       ours.sort((x, y) => y.v - x.v); theirs.sort((x, y) => y.v - x.v);
       const one = (o) => el('div', {class: 'pln-row' + (o.c ? ' pln-link' : ''), on: o.c ? () => { location.hash = '#customers/' + encodeURIComponent(o.n); } : null}, el('span', {}, o.n + (o.tag ? ' (' + o.tag + ')' : '')), el('span', {}, F(o.v)));
       const col = (t, rs, cls) => el('div', {class: 'pln-col'}, el('div', {class: 'pln-ct ' + cls}, t, el('b', {}, F(sum(rs, (o) => o.v)))), rs.length ? el('details', {class: 'pln-det'}, el('summary', {}, L(`مين؟ (${rs.length})`, `Who? (${rs.length})`)), rs.map(one)) : '');
+      M.ours = ours; M.theirs = theirs;
       bl.replaceChildren(card('5. ' + L('لينا وعلينا (النهارده)', 'Who owes whom (today)'), el('div', {class: 'pln-2'}, col(L('لينا عند', 'Owed to us'), ours, 'good'), col(L('علينا لـ', 'We owe'), theirs, 'bad'))));
     }
+    function specs() { const T = (title, head, num, rows, grp) => ({title, grp: grp || title, head, num, raw: rows.map((r) => r.map((v) => v)), rows: rows.map((r) => r.map((v, i) => num[i] && typeof v === 'number' ? F(v) : String(v == null ? '' : v))), cls: rows.map(() => '')});
+      const S = []; const uu = (o) => uq(o);
+      S.push({title: L('المؤشرات', 'Key figures'), head: [L('البند', 'Item'), L('القيمة', 'Value'), L('ملاحظة', 'Note')], num: [0, 1, 0],
+        rows: [[L('بعت (اللي حصل)', 'Sold (actual)'), F(M.aS), uu(M.A.byU)], [L('اشتريت (اللي حصل)', 'Bought (actual)'), F(M.aC), ''], [L('كسبت (اللي حصل)', 'Gross (actual)'), F(M.aS - M.aC), ''],
+          [L('هتبيع بـ (الفترة كلها)', 'Sales (period)'), F(M.aS + M.pS), uu(M.U)], [L('هيكلفك (الفترة كلها)', 'Cost (period)'), F(M.aC + M.pC), ''], [L('هتكسب (الفترة كلها)', 'Gross (period)'), F(M.aS + M.pS - M.aC - M.pC), ''],
+          [L(`هيفضل معاك يوم ${FD(M.b)}`, `Left on ${FD(M.b)}`), F(M.end), M.low >= 0 ? L('فلوسك تكفي', 'Covers') : L(`ناقص ${F(-M.low)} يوم ${FD(M.lowD)}`, `Short ${F(-M.low)}`)]],
+        raw: [], cls: [], grp: L('الملخص', 'Summary')}); S[0].raw = S[0].rows.map((r, k) => [r[0], Math.round([M.aS, M.aC, M.aS - M.aC, M.aS + M.pS, M.aC + M.pC, M.aS + M.pS - M.aC - M.pC, M.end][k] || 0), r[2]]); S[0].cls = S[0].rows.map(() => '');
+      const per1 = (o) => o.q ? (o.v / o.q) : 0;
+      if (M.A.cust.length) S.push(T(L('اللي حصل — البيع على العملاء', 'Actual — sales by customer'), [L('العميل', 'Customer'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.cust.map((o) => [o.n, Math.round(o.q * 10) / 10, o.v, Math.round(per1(o) * 100) / 100]), L('اللي حصل', 'Actual')));
+      if (M.A.sup.length) S.push(T(L('اللي حصل — النقل والموردين', 'Actual — transport & suppliers'), [L('المورد', 'Supplier'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.sup.map((o) => [o.n, Math.round(o.q * 10) / 10, o.v, Math.round(per1(o) * 100) / 100]), L('اللي حصل', 'Actual')));
+      if (M.A.kas.length) S.push(T(L('اللي حصل — الكسارات', 'Actual — crushers'), [L('الكسارة', 'Crusher'), L('الكمية', 'Qty'), L('القيمة', 'Value'), L('متوسط السعر', 'Avg price')], [0, 1, 1, 1], M.A.kas.map((o) => [o.n, Math.round(o.q * 10) / 10, o.v, Math.round(per1(o) * 100) / 100]), L('اللي حصل', 'Actual')));
+      if (M.lines.length) S.push(T(L('الخطة — هتعمل إيه', 'Plan'), [L('العميل', 'Customer'), L('المحطة', 'Station'), L('المورد', 'Supplier'), L('الكمية', 'Qty'), L('الوحدة', 'Unit'), L('سعر البيع', 'Sale price'), L('سعر الشراء', 'Buy price'), L('هتبيع', 'Sales'), L('هتكلفك', 'Cost'), L('المكسب', 'Gross')], [0, 0, 0, 1, 0, 1, 1, 1, 1, 1],
+        M.lines.map((o) => [o.l.cu, o.l.st, o.l.su || '', Math.round(o.x.q * 10) / 10, UN[o.x.u]() + (o.l.u === 'n' ? L(` (${o.l.q} نقلة)`, ` (${o.l.q} trips)`) : ''), +o.l.sp || 0, +o.l.pp || 0, o.s, o.c, o.s - o.c]), L('الخطة', 'Plan')));
+      S.push(T(L('فلوسك هتكفي؟', 'Will cash cover it?'), [L('البند', 'Item'), L('المبلغ', 'Amount')], [0, 1], [[L('معاك دلوقتي (البنوك والخزنة)', 'Banks & cash now'), M.cash0], [L('تحصيلات ميعادها في الفترة', 'Collections due'), M.collT]].concat(M.late ? [[L('تحصيلات متأخرة (محسوبة)', 'Overdue counted'), M.lateT]] : []).concat([[L('مصروفات ثابتة', 'Fixed expenses'), M.fxT ? -M.fxT : 0], [L('هتدفع للموردين من القديم', 'Old payables'), M.oldPay ? -M.oldPay : 0], [L('تمن الشغل الجاي', 'Plan cost'), M.pC ? -M.pC : 0], [L(`هيفضل معاك يوم ${FD(M.b)}`, `Left on ${FD(M.b)}`), M.end], [L(`أقل رقم (يوم ${FD(M.lowD)})`, `Lowest (${FD(M.lowD)})`), M.low]]), L('الفلوس', 'Cash')));
+      if (M.ours && M.ours.length) S.push(T(L('لينا عند', 'Owed to us'), [L('الاسم', 'Name'), L('المبلغ', 'Amount')], [0, 1], M.ours.map((o) => [o.n + (o.tag ? ' (' + o.tag + ')' : ''), o.v]), L('لينا وعلينا', 'Balances')));
+      if (M.theirs && M.theirs.length) S.push(T(L('علينا لـ', 'We owe'), [L('الاسم', 'Name'), L('المبلغ', 'Amount')], [0, 1], M.theirs.map((o) => [o.n + (o.tag ? ' (' + o.tag + ')' : ''), o.v]), L('لينا وعلينا', 'Balances')));
+      return S; }
+    function dl(btn) { document.querySelectorAll('.dlmenu').forEach((x) => x.remove()); const S = specs();
+      const title = L('الخطة والتوقع', 'Plan & forecast') + ' — ' + L(`من ${FD(M.a)} إلى ${FD(M.b)}`, `${FD(M.a)} → ${FD(M.b)}`);
+      const r = btn.getBoundingClientRect(); const mnu = el('div', {class: 'dlmenu', style: `bottom:${innerHeight - r.top + 6}px;${LANG === 'ar' ? 'left' : 'right'}:12px`});
+      const go2 = (f) => async () => { mnu.remove(); try { await f(); } catch (e) { alert(L('حصلت مشكلة في التنزيل: ', 'Download failed: ') + e.message); } };
+      mnu.append(el('div', {style: 'padding:8px 12px;font-size:12.5px;color:#6b7a8c;border-bottom:1px solid #e3efe6'}, L('بينزل الخطة زي ما هي قدامك', 'Downloads the plan as shown')),
+        el('button', {type: 'button', on: go2(() => accPdf(null, S.slice(1), title, kpiCardsHTML(S[0].rows)))}, '📄 PDF'), el('button', {type: 'button', on: go2(() => accXlsx(null, S, title))}, '📊 Excel'),
+        el('button', {type: 'button', on: go2(() => accPptx(null, S, title))}, '📽️ PowerPoint'), el('button', {type: 'button', on: go2(() => accImgs(null, S, title))}, '🖼️ ' + L('صور', 'Images')));
+      document.body.append(mnu); setTimeout(() => document.addEventListener('click', () => mnu.remove(), {once: true}), 0); }
+    const hb = el('button', {type: 'button', class: 'tdl'}); hb._ana = dl; box.append(el('div', {class: 'anah', hidden: ''}, hb));
     drawHead(); drawEd(); calc(); }
   return {view};
 })();
