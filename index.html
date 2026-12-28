@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="dv" content="20261228165515">
+<meta name="dv" content="20261228170832">
 <meta name="theme-color" content="#0b5a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -2884,6 +2884,7 @@ function sheetXml(rows, widths) { // rows: [[{v|s, st}]]
   let x = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${rtl}/></sheetViews><cols>`;
   widths.forEach((w, i) => { x += `<col min="${i + 1}" max="${i + 1}" width="${Math.min(60, Math.max(10, w + 2))}" customWidth="1"/>`; }); x += '</cols><sheetData>';
   rows.forEach((r, ri) => { x += `<row r="${ri + 1}">`; r.forEach((c, ci) => { if (!c) return; const ref = colName(ci) + (ri + 1); const st = c.st || 0;
+    if (c.f) x += `<c r="${ref}" s="${c.pct ? 5 : (st === 2 ? 6 : st === 3 ? 7 : 4)}"><f>${xesc(c.f)}</f>${c.v != null && isFinite(c.v) ? `<v>${c.v}</v>` : ''}</c>`; else
     if (c.v != null && isFinite(c.v)) x += `<c r="${ref}" s="${c.pct ? 5 : (st === 2 ? 6 : st === 3 ? 7 : 4)}"><v>${c.v}</v></c>`; else x += `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xesc(c.s ?? '')}</t></is></c>`; }); x += '</row>'; });
   return x + '</sheetData></worksheet>'; }
 async function exportXlsx(o) { await loadLib(); const secs = sectionData(); const zip = new JSZip(); const sheets = []; const used = new Set();
@@ -2902,7 +2903,7 @@ async function exportXlsx(o) { await loadLib(); const secs = sectionData(); cons
 async function sheetsBlob(sheets, zip, img) {
   zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${img ? '<Default Extension="png" ContentType="image/png"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
   zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
-  zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map(([n], i) => `<sheet name="${xesc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`);
+  zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map(([n], i) => `<sheet name="${xesc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${sheets.some((s) => (s[1] || []).some((r) => r && r.some((c) => c && c.f))) ? '<calcPr calcId="191029" fullCalcOnLoad="1"/>' : ''}</workbook>`);
   zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
   zip.file('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0;(#,##0);-"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="15"/><color rgb="FF13427E"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF13427E"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8"><xf/><xf fontId="1" applyFont="1"/><xf fontId="2" applyFont="1"/><xf fontId="3" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="10" applyNumberFormat="1"/><xf numFmtId="164" fontId="2" applyNumberFormat="1" applyFont="1"/><xf numFmtId="164" fontId="3" fillId="2" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
   sheets.forEach(([, rows, w], i) => { let x = sheetXml(rows, w); if (img && i === 0) x = x.replace('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">', '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">').replace('</worksheet>', '<drawing r:id="rId1"/></worksheet>'); zip.file(`xl/worksheets/sheet${i + 1}.xml`, x); });
@@ -3800,6 +3801,7 @@ body.nocost .cost{display:none!important}#pzopt{font:bold 15px Tahoma,Arial;disp
     drawHead(); drawEd(); calc(); }
   return {view};
 })();
+try { NOPER.push('plan'); } catch (e) {}  // this page has its own period buttons
 if (D.trips && D.role === 'admin') MODS.plan = {icon: '🧭', t: ['الخطة والتوقع', 'Plan & forecast'], sub: () => L('اللي حصل + اللي جاي — وفلوسك تكفي؟', 'Actual + plan — will cash cover it?'), list(box) { PLN.view(box); }};
 // ===== صافي مكسب النقلات (net profit per trip) — reads the real trips only, never changes any figure =====
 const NPR = (() => {
@@ -3820,6 +3822,7 @@ const NPR = (() => {
   function range(st) { const t = tISO(), y = today.getFullYear(), m = today.getMonth();
     if (st.per === 'w') { const a = ad(t, -((today.getDay() + 1) % 7)); return [a, ad(a, 6)]; }
     if (st.per === 'p') return [isoD(new Date(y, m - 1, 1)), isoD(new Date(y, m, 0))];
+    if (st.per === 'y') return [isoD(new Date(y, 0, 1)), isoD(new Date(y, 11, 31))];
     if (st.per === 'c' && st.from && st.to && st.from <= st.to) return [st.from, st.to];
     return [isoD(new Date(y, m, 1)), isoD(new Date(y, m + 1, 0))]; }
   // a stone trip whose crusher ticket isn't linked yet: price the stone at the last crusher price used for that station
@@ -3831,7 +3834,7 @@ const NPR = (() => {
     const miss = r.tt === 'Carrier' && !(r.ka > 0) && !isCem(r.cu) && r.kz !== 'توريد كامل'; const kEst = miss ? q * kpFor(r) : 0;
     const tr = r.ta || 0, ka = (r.ka || 0) + kEst; const pEx = tr + ka;
     const pVat = isCem(r.cu) ? (r.tt === 'Carrier' ? ka : pEx) * VAT : 0; const pIn = pEx + pVat;
-    const gross = sIn - pIn; const tax = gross > 0 ? gross * (+o.tax || 0) / 100 : 0;  // as he works it: profit = sale incl. − purchase incl., then tax % of that profit
+    const gross = sEx - pEx; const tax = gross > 0 ? gross * (+o.tax || 0) / 100 : 0;  // prices shown incl. VAT, the trip worked out without VAT, then tax % of that profit
     const tons = u === 't' ? q : (o.expU === 't' ? q * (+o.mt || 0) : q); const exp = tons * (+o.exp || 0);
     return {r, q, u, sEx, sVat, sIn, pEx, pVat, pIn, gross, tax, exp, net: gross - tax - exp, miss, kEst};
   }
@@ -3851,7 +3854,7 @@ const NPR = (() => {
     box.append(el('div', {class: 'pln-note'}, '💰 ' + L('هنا بتشوف صافي مكسب كل نقلة حقيقية بعد الضرايب والمصاريف. للعرض بس، مفيش أي رقم بيتغيّر.', 'Net profit of each real trip — view only.')), head, sumB, grpB, listB);
     let R = [];
     const per = () => range(st);
-    function drawHead() { const P = [['w', L('الأسبوع ده', 'This week')], ['m', L('الشهر ده', 'This month')], ['p', L('الشهر اللي فات', 'Last month')], ['c', L('من … إلى …', 'Custom')]];
+    function drawHead() { const P = [['w', L('الأسبوع ده', 'This week')], ['m', L('الشهر ده', 'This month')], ['p', L('الشهر اللي فات', 'Last month')], ['y', L('السنة كلها', 'Whole year')], ['c', L('من … إلى …', 'Custom')]];
       const chips = el('div', {class: 'pln-chips'}, P.map(([k, t]) => el('button', {type: 'button', class: 'pln-chip' + (st.per === k ? ' on' : ''), 'aria-pressed': st.per === k ? 'true' : 'false', on: () => { st.per = k; store(); drawHead(); calcAll(); }}, t)));
       const kids = [chips];
       if (st.per === 'c') { const f = el('input', {type: 'date', value: st.from || ''}), t2 = el('input', {type: 'date', value: st.to || ''});
@@ -3879,7 +3882,7 @@ const NPR = (() => {
     function drawSum() { const n = tot(R, 'net'), mi = R.filter((x) => x.miss).length;
       const kids = [el('h3', {class: 'pln-h'}, L('الفترة كلها', 'Whole period')),
         el('div', {class: 'pln-g3'}, kv(L('عدد النقلات', 'Trips'), String(R.length)), kv(L('الكمية', 'Qty'), qTxt(qBy(R))), kv(L('صافي المكسب', 'Net profit'), F(n), gc(n))),
-        el('div', {class: 'pln-g3', style: 'margin-top:6px'}, kv(L('البيع شامل', 'Sales incl. VAT'), F(tot(R, 'sIn'))), kv(L('الشراء شامل', 'Purchases incl. VAT'), F(tot(R, 'pIn'))), kv(L('المكسب قبل الخصم', 'Before deductions'), F(tot(R, 'gross')), gc(tot(R, 'gross')))),
+        el('div', {class: 'pln-g3', style: 'margin-top:6px'}, kv(L('البيع شامل', 'Sales incl. VAT'), F(tot(R, 'sIn'))), kv(L('الشراء شامل', 'Purchases incl. VAT'), F(tot(R, 'pIn'))), kv(L('المكسب من غير ضريبة', 'Profit ex VAT'), F(tot(R, 'gross')), gc(tot(R, 'gross')))),
         el('div', {class: 'pln-mut'}, L(`اتخصم: ضرايب ${F(tot(R, 'tax'))} + مصاريف ${F(tot(R, 'exp'))}`, `Deducted: tax ${F(tot(R, 'tax'))} + expenses ${F(tot(R, 'exp'))}`) + (R.length ? L(` — يعني ${P2(n / R.length)} للنقلة في المتوسط`, ` — avg ${P2(n / R.length)} per trip`) : ''))];
       if (mi) kids.push(el('div', {class: 'pln-mut', style: 'color:#9b6a00'}, '⚠️ ' + L(`${mi} نقلة لسه مش مربوطة بتذكرة الكسارة (عليها ⚠️)، فحسبت تمن السن فيها بآخر سعر لنفس الكسارة.`, `${mi} trips have no crusher ticket yet; stone priced at the last crusher price.`)));
       sumB.replaceChildren(el('div', {class: 'board pln-c'}, ...kids)); }
@@ -3899,7 +3902,9 @@ const NPR = (() => {
         el('div', {class: 'pln-mut'}, L('بعت لـ ', 'To '), el('b', {}, r.cu), r.st ? ' — ' + r.st : ''), el('div', {class: 'pln-mut'}, L('اشتريت من ', 'From '), el('b', {}, from(r)), ` · ${FQ(x.q)} ${UN[x.u]()}`),
         row(L(`البيع شامل (${P2(x.sIn / x.q)} × ${FQ(x.q)})`, 'Sale incl. VAT'), F(x.sIn)),
         row(L(`الشراء شامل (${P2(x.pIn / x.q)} × ${FQ(x.q)})`, 'Purchase incl. VAT'), F(x.pIn)),
-        row(L('المكسب (البيع − الشراء)', 'Profit (sale − purchase)'), F(x.gross), gc(x.gross)),
+        row(L('البيع من غير ضريبة', 'Sale ex VAT') + (x.sVat ? '' : L(' (العميل ده من غير ضريبة)', ' (no VAT)')), F(x.sEx)),
+        row(L('الشراء من غير ضريبة', 'Purchase ex VAT') + (x.pVat ? '' : L(' (المورد ده من غير ضريبة)', ' (no VAT)')), F(x.pEx)),
+        row(L('المكسب (البيع − الشراء من غير ضريبة)', 'Profit (ex VAT)'), F(x.gross), gc(x.gross)),
         row(L(`ضرايب ${st.tax}% من المكسب`, `Tax ${st.tax}% of profit`), '− ' + F(x.tax)),
         row(L(`مصاريف ${st.exp} جنيه × ${FQ(x.u === 't' || st.expU !== 't' ? x.q : x.q * st.mt)} ${x.u === 't' || st.expU === 't' ? 'طن' : 'م³'}`, 'Expenses'), '− ' + F(x.exp)),
         row(L('صافي المكسب', 'Net profit'), F(x.net), 'pln-end ' + gc(x.net)),
@@ -3908,29 +3913,58 @@ const NPR = (() => {
     function drawList() { if (!R.length) { listB.replaceChildren(el('div', {class: 'board pln-c'}, el('div', {class: 'pln-mut'}, L('مفيش نقلات في الفترة دي.', 'No trips in this period.')))); return; }
       const mixed = units().length > 1;
       const cols = [{h: L('التاريخ', 'Date'), k: 'dd', t: 1}, {h: L('بعت لـ', 'Sold to'), k: 'cu', t: 1}, {h: L('اشتريت من', 'Bought from'), k: 'fr', t: 1},
-        {h: qCol(), k: 'q', d: 1, u: 'n'}].concat(mixed ? [{h: L('الوحدة', 'Unit'), k: 'un', t: 1}] : []).concat([{h: L('سعر البيع شامل', 'Sale incl.'), k: 'sp', d: 1, u: 'n'}, {h: L('سعر الشراء شامل', 'Buy incl.'), k: 'pp', d: 1, u: 'n'}, {h: L('صافي المكسب', 'Net profit'), k: 'net', u: 'n', neg: 1}]);
+        {h: qCol(), k: 'q', d: 1, u: 'n'}].concat(mixed ? [{h: L('الوحدة', 'Unit'), k: 'un', t: 1}] : []).concat([{h: L('سعر البيع شامل', 'Sale incl.'), k: 'sp', d: 1, u: 'n'}, {h: L('سعر الشراء شامل', 'Buy incl.'), k: 'pp', d: 1, u: 'n'}, {h: L('المكسب', 'Profit'), k: 'g', u: 'n', neg: 1}, {h: L(`ضرايب ${st.tax}%`, 'Tax'), k: 'tx', u: 'n'}, {h: L('مصاريف', 'Expenses'), k: 'ex', u: 'n'}, {h: L('صافي المكسب', 'Net profit'), k: 'net', u: 'n', neg: 1}]);
       const two = (a1, a2) => el('div', {}, el('div', {}, a1), a2 ? el('small', {class: 'npr-s'}, a2) : '');
-      const rows = R.map((x) => ({_x: x, d: x.r.d, dd: FD(x.r.d).slice(0, 5), cu: two(x.r.cu, stShort(x.r)), fr: two((x.r.su || '—') + (x.miss ? ' ⚠️' : ''), (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) !== x.r.su ? (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) : ''), q: Math.round(x.q * 10) / 10, un: UN[x.u](), sp: x.sIn / x.q, pp: x.pIn / x.q, net: Math.round(x.net)}));
+      const rows = R.map((x) => ({_x: x, d: x.r.d, dd: FD(x.r.d).slice(0, 5), cu: two(x.r.cu, stShort(x.r)), fr: two((x.r.su || '—') + (x.miss ? ' ⚠️' : ''), (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) !== x.r.su ? (x.r.kz || (isCem(x.r.cu) ? x.r.mat : '')) : ''), q: Math.round(x.q * 10) / 10, un: UN[x.u](), sp: x.sIn / x.q, pp: x.pIn / x.q, g: Math.round(x.gross), tx: Math.round(x.tax), ex: Math.round(x.exp), net: Math.round(x.net)}));
       listB.replaceChildren(el('div', {class: 'board pln-c npr-tb'}, el('h3', {class: 'pln-h'}, L(`النقلات (${R.length}) — دوس على أي سطر تشوف الحسبة`, `Trips (${R.length}) — tap a row for the calculation`)),
-        table(cols, rows, {dd: L('الإجمالي', 'Total'), q: mixed ? null : Math.round(sum(R, (x) => x.q) * 10) / 10, net: Math.round(tot(R, 'net'))}, (r) => showTrip(r._x)))); }
+        table(cols, rows, {dd: L('الإجمالي', 'Total'), q: mixed ? null : Math.round(sum(R, (x) => x.q) * 10) / 10, g: Math.round(tot(R, 'gross')), tx: Math.round(tot(R, 'tax')), ex: Math.round(tot(R, 'exp')), net: Math.round(tot(R, 'net'))}, (r) => showTrip(r._x)))); }
 
     // ⬇️ page download: the same figures as tables
     function specs() { const T2 = (title, head, num, rows, grp) => ({title, grp: grp || title, head, num, raw: rows, rows: rows.map((r) => r.map((v, i) => num[i] && typeof v === 'number' ? F(v) : String(v == null ? '' : v))), cls: rows.map(() => '')});
       const [a, b] = per(); const n = tot(R, 'net');
-      const S = [T2(L('الملخص', 'Summary'), [L('البند', 'Item'), L('القيمة', 'Value')], [0, 1], [[L('عدد النقلات', 'Trips'), R.length], [L('الكمية', 'Qty'), qTxt(qBy(R))], [L('البيع شامل', 'Sales incl.'), Math.round(tot(R, 'sIn'))], [L('الشراء شامل', 'Purchases incl.'), Math.round(tot(R, 'pIn'))], [L('المكسب قبل الخصم', 'Before deductions'), Math.round(tot(R, 'gross'))], [L(`ضرايب ${st.tax}% من المكسب`, 'Tax'), Math.round(tot(R, 'tax'))], [L(`مصاريف ${st.exp} جنيه`, 'Expenses'), Math.round(tot(R, 'exp'))], [L('صافي المكسب', 'Net profit'), Math.round(n)]])];
-      S.push(T2(L('النقلات', 'Trips'), [L('التاريخ', 'Date'), L('البون', 'Ticket'), L('العميل', 'Customer'), L('المحطة', 'Station'), L('اشتريت من', 'Bought from'), L('الكمية', 'Qty'), L('الوحدة', 'Unit'), L('سعر البيع شامل', 'Sale incl.'), L('سعر الشراء شامل', 'Buy incl.'), L('البيع شامل', 'Sales incl.'), L('الشراء شامل', 'Purchases incl.'), L('قبل الخصم', 'Before'), L('ضرايب', 'Tax'), L('مصاريف', 'Expenses'), L('صافي المكسب', 'Net')], [0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+      const S = [T2(L('الملخص', 'Summary'), [L('البند', 'Item'), L('القيمة', 'Value')], [0, 1], [[L('عدد النقلات', 'Trips'), R.length], [L('الكمية', 'Qty'), qTxt(qBy(R))], [L('البيع شامل', 'Sales incl.'), Math.round(tot(R, 'sIn'))], [L('الشراء شامل', 'Purchases incl.'), Math.round(tot(R, 'pIn'))], [L('المكسب من غير ضريبة', 'Profit ex VAT'), Math.round(tot(R, 'gross'))], [L(`ضرايب ${st.tax}% من المكسب`, 'Tax'), Math.round(tot(R, 'tax'))], [L(`مصاريف ${st.exp} جنيه`, 'Expenses'), Math.round(tot(R, 'exp'))], [L('صافي المكسب', 'Net profit'), Math.round(n)]])];
+      S.push(T2(L('النقلات', 'Trips'), [L('التاريخ', 'Date'), L('البون', 'Ticket'), L('العميل', 'Customer'), L('المحطة', 'Station'), L('اشتريت من', 'Bought from'), L('الكمية', 'Qty'), L('الوحدة', 'Unit'), L('سعر البيع شامل', 'Sale incl.'), L('سعر الشراء شامل', 'Buy incl.'), L('البيع شامل', 'Sales incl.'), L('الشراء شامل', 'Purchases incl.'), L('المكسب من غير ضريبة', 'Profit ex VAT'), L('ضرايب', 'Tax'), L('مصاريف', 'Expenses'), L('صافي المكسب', 'Net')], [0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
         R.map((x) => [FD(x.r.d), x.r.bon || '', x.r.cu, x.r.st || '', from(x.r) + (x.miss ? ' ⚠️' : ''), Math.round(x.q * 10) / 10, UN[x.u](), Math.round(x.sIn / x.q * 100) / 100, Math.round(x.pIn / x.q * 100) / 100, Math.round(x.sIn), Math.round(x.pIn), Math.round(x.gross), Math.round(x.tax), Math.round(x.exp), Math.round(x.net)])));
       return {S, title: L('صافي مكسب النقلات', 'Net profit per trip') + ' — ' + L(`من ${FD(a)} إلى ${FD(b)}`, `${FD(a)} → ${FD(b)}`)}; }
+    // Excel with real formulas: prices incl. VAT typed in, everything else worked out by Excel from the cells above
+    async function xlsxF() { await loadLib(); const lg = await logoPng(false); const [a, b] = per();
+      const ttl = L('صافي مكسب النقلات', 'Net profit per trip'); const sub = L(`من ${FD(a)} إلى ${FD(b)}`, `${FD(a)} → ${FD(b)}`);
+      const S2 = (v) => ({s: String(v == null ? '' : v)}), N4 = (v) => ({v: Math.round((+v || 0) * 10000) / 10000});
+      const Rw = [[], [S2(''), S2(''), {s: ttl, st: 1}], [S2(''), S2(''), S2(sub)], [], []];
+      Rw.push([{s: L('نسبة الضرايب من المكسب', 'Tax on profit'), st: 2}, {v: (+st.tax || 0) / 100, pct: 1}]);
+      Rw.push([{s: L('المصاريف (جنيه على الطن)', 'Expenses (EGP per ton)'), st: 2}, {v: +st.exp || 0}]);
+      Rw.push([{s: L('ضريبة القيمة المضافة', 'VAT'), st: 2}, {v: VAT, pct: 1}]);
+      Rw.push([{s: L('السن: المتر يتحسب كام طن في المصاريف (1 = على المتر)', 'Stone: tons per m³ for expenses'), st: 2}, {v: st.expU === 't' ? (+st.mt || 0) : 1}]);
+      Rw.push([S2(L('غيّر أي رقم من الأربعة دول والحسبة كلها هتتغير لوحدها', 'Change any of these and everything recalculates'))], []);
+      const H = [L('التاريخ', 'Date'), L('البون', 'Ticket'), L('العميل', 'Customer'), L('المحطة', 'Station'), L('اشتريت من', 'Bought from'), L('الكمية', 'Qty'), L('الوحدة', 'Unit'),
+        L('سعر البيع شامل', 'Sale price incl.'), L('سعر الشراء شامل', 'Buy price incl.'), L('البيع عليه ضريبة؟', 'Sale VAT?'), L('الشراء عليه ضريبة؟', 'Buy VAT?'),
+        L('البيع شامل', 'Sales incl.'), L('الشراء شامل', 'Purchases incl.'), L('البيع من غير ضريبة', 'Sales ex VAT'), L('الشراء من غير ضريبة', 'Purchases ex VAT'),
+        L('المكسب', 'Profit'), L('الضرايب', 'Tax'), L('المصاريف', 'Expenses'), L('صافي المكسب', 'Net profit'), L('ملاحظة', 'Note')];
+      Rw.push(H.map((h) => ({s: h, st: 3}))); const r0 = Rw.length + 1; const yes = L('نعم', 'Yes'), no = L('لا', 'No');
+      R.forEach((x, k) => { const n = r0 + k; const sv = x.sVat > 0, pv = x.pVat > 0; const sp = x.sIn / x.q, pp = x.pIn / x.q;
+        const L1 = x.q * sp, M1 = x.q * pp, N1 = sv ? L1 / (1 + VAT) : L1, O1 = pv ? M1 / (1 + VAT) : M1, P1 = N1 - O1, Q1 = Math.max(P1, 0) * (+st.tax || 0) / 100;
+        const fac = x.u === 't' ? 1 : (st.expU === 't' ? (+st.mt || 0) : 1); const R1 = x.q * fac * (+st.exp || 0), S1 = P1 - Q1 - R1;
+        Rw.push([S2(FD(x.r.d)), S2(x.r.bon || ''), S2(x.r.cu), S2(x.r.st || ''), S2(from(x.r)), N4(x.q), S2(UN[x.u]()), N4(sp), N4(pp), S2(sv ? yes : no), S2(pv ? yes : no),
+          {f: `F${n}*H${n}`, v: L1}, {f: `F${n}*I${n}`, v: M1}, {f: `IF(J${n}="${yes}",L${n}/(1+$B$8),L${n})`, v: N1}, {f: `IF(K${n}="${yes}",M${n}/(1+$B$8),M${n})`, v: O1},
+          {f: `N${n}-O${n}`, v: P1}, {f: `MAX(P${n},0)*$B$6`, v: Q1}, {f: x.u === 't' ? `F${n}*$B$7` : `F${n}*$B$9*$B$7`, v: R1}, {f: `P${n}-Q${n}-R${n}`, v: S1},
+          S2(x.kEst ? L('تمن السن متقدّر بآخر سعر لنفس الكسارة', 'Stone priced at last crusher price') : '')]); });
+      const n1 = r0 + R.length - 1, nt = r0 + R.length; const su = (c) => R.length ? {f: `SUM(${c}${r0}:${c}${n1})`, v: 0, st: 2} : {v: 0, st: 2};
+      const tr = [{s: L('الإجمالي', 'Total'), st: 2}, S2(''), S2(''), S2(''), S2(''), uniq(R.map((x) => x.u)).length > 1 ? S2('') : su('F'), S2(''), S2(''), S2(''), S2(''), S2(''), ...'LMNOPQRS'.split('').map(su)];
+      const sumOf = (i) => sum(Rw.slice(r0 - 1).map((r) => r[i] && r[i].v || 0), (v) => v); tr.forEach((c, i) => { if (c.f) c.v = sumOf(i); }); Rw.push(tr);
+      const W = [11, 10, 20, 22, 26, 9, 7, 13, 13, 11, 11, 14, 14, 14, 14, 13, 12, 12, 14, 30];
+      const blob = await sheetsBlob([[L('النقلات', 'Trips'), Rw, W]], new JSZip(), lg ? {data: lg.data, w: 150, h: 83} : null);
+      shareFile(blob, (ttl + ' ' + sub).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.xlsx'); }
     function dl(btn) { document.querySelectorAll('.dlmenu').forEach((x) => x.remove()); const {S, title} = specs();
       const r = btn.getBoundingClientRect(); const mnu = el('div', {class: 'dlmenu', style: `bottom:${innerHeight - r.top + 6}px;${LANG === 'ar' ? 'left' : 'right'}:12px`});
       const go2 = (f) => async () => { mnu.remove(); try { await f(); } catch (e) { alert(L('حصلت مشكلة في التنزيل: ', 'Download failed: ') + e.message); } };
       mnu.append(el('div', {style: 'padding:8px 12px;font-size:12.5px;color:#6b7a8c;border-bottom:1px solid #e3efe6'}, L('بينزل كل نقلات الفترة بالحسبة', 'All trips of the period')),
-        el('button', {type: 'button', on: go2(() => accXlsx(null, S, title))}, '📊 Excel'), el('button', {type: 'button', on: go2(() => accPdf(null, S, title))}, '📄 PDF'));
+        el('button', {type: 'button', on: go2(() => xlsxF())}, '📊 ' + L('Excel بالمعادلات', 'Excel with formulas')), el('button', {type: 'button', on: go2(() => accPdf(null, S, title))}, '📄 PDF'));
       document.body.append(mnu); setTimeout(() => document.addEventListener('click', () => mnu.remove(), {once: true}), 0); }
     const hb = el('button', {type: 'button', class: 'tdl'}); hb._ana = dl; box.append(el('div', {class: 'anah', hidden: ''}, hb));
     drawHead(); calcAll(); }
   return {view};
 })();
+try { NOPER.push('netp'); } catch (e) {}  // this page has its own period buttons
 if (D.trips && D.role === 'admin') MODS.netp = {icon: '💰', t: ['صافي مكسب النقلات', 'Net profit per trip'], sub: () => L('كل نقلة: اشتريت بكام وبعت بكام وكسبت كام صافي', 'Each trip: bought, sold, net profit'), list(box) { NPR.view(box); }};
 applyLang(); setupBell(); route();
 }
